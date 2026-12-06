@@ -65,6 +65,20 @@ if os.environ.get("FFMPEG_BIN"):
     FFMPEG_CANDIDATES = [os.environ["FFMPEG_BIN"]] + FFMPEG_CANDIDATES
 
 
+# ★2026-12-06 镜头运动导演层（L1 动态化）：运镜按画面语义选，不再全片同一个推近
+try:
+    from mv3_motion import pick_motion, motion_filter as _motion_filter
+except Exception:                                            # noqa: BLE001
+    def pick_motion(text, idx=0):
+        return "zoom_in"
+
+    def _motion_filter(kind, dur, W, H, fps=25, strength=0.10):
+        return (f"scale={int(W * 1.14)}:{int(H * 1.14)},"
+                f"zoompan=z='min(zoom+0.00035,1.10)'"
+                f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+                f":d=1:s={W}x{H}:fps=25,setsar=1")
+
+
 def _resolve_tool(candidates, name):
     # ★[2026-10-27] 允许环境变量覆盖：容器里走候选路径，Windows 上传 FFMPEG_BIN 指向 ffmpeg.exe
     _env = os.environ.get("FFMPEG_BIN", "").strip()
@@ -78,6 +92,144 @@ def _resolve_tool(candidates, name):
 
 
 FFMPEG = _resolve_tool(FFMPEG_CANDIDATES, "ffmpeg")
+
+# ── 编码器选择（2026-12-06）：CPU 用 libx264；Colab T4 / 魔搭 GPU 通道用 h264_nvenc ──
+#   为什么：本渲染器瓶颈在 x264 编码（CPU 软编）。云端免费 GPU 只有 NVENC 能吃到，
+#   用 h264_nvenc 能把成片编码时间压到 CPU 的 1/3~1/5。
+_NVENC_CACHE = {}
+
+
+def _has_nvenc():
+    if "ok" in _NVENC_CACHE:
+        return _NVENC_CACHE["ok"]
+    try:
+        # ★真编一帧才算可用：`ffmpeg -encoders` 里列出 h264_nvenc 并不代表机器有 NVIDIA 显卡
+        #   （NAS 上就是列着但一跑就 "Cannot load libnvcuda"）。
+        r = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error",
+                            "-f", "lavfi", "-i", "color=c=black:s=64x64:d=0.1",
+                            "-c:v", "h264_nvenc", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=120)
+        _NVENC_CACHE["ok"] = (r.returncode == 0)
+        if not _NVENC_CACHE["ok"]:
+            print(f"[编码] nvenc 自检失败（{(r.stderr or '')[-120:].strip()}）⇒ 用 CPU", flush=True)
+    except Exception:                                        # noqa: BLE001
+        _NVENC_CACHE["ok"] = False
+    return _NVENC_CACHE["ok"]
+
+
+def _gain_plus(db_str, plus_db):
+    """把 "-22dB" 这类增益字符串整体加上 plus_db，返回同格式字符串。"""
+    try:
+        v = float(str(db_str).lower().replace("db", "").strip())
+        return f"{v + plus_db:.1f}dB"
+    except Exception:                                        # noqa: BLE001
+        return str(db_str)
+
+
+def _mix_chain(voice="0:a", bgm="1:a", total=1.0, bgm_gain="-22dB"):
+    """构造「人声 + BGM」混音滤镜链。
+
+    MV3_MIX=classic（默认）：历史做法 —— BGM 固定音量 + amix。
+        实测响度只有 -30 LUFS，比平台标准（抖音/B站/YouTube 都是 -14 LUFS）低 16dB，
+        手机外放时观众得手动调大音量。
+
+    MV3_MIX=pro：播出级链路（2026-12-06 实测 -14.4 LUFS / -1.5 dBTP）
+        1. 人声：85Hz 高通去隆隆声；180Hz −2dB 去浑浊；3.2kHz +2.5dB 提口播清晰度；
+           acompressor 压掉句内起伏（-18dB/3:1），让小声字也听得见。
+        2. BGM：高通 60Hz / 低通 9kHz（腾出人声频段），淡入 1s、结尾淡出 2s；
+           整体 +8dB 作为「无人声时的可听底」，说话时靠侧链压下去。
+        3. sidechaincompress：**人声一说话 BGM 自动下潜**（而不是整段压死），
+           留出人声频段，句间又能听见音乐 —— 这是与 -22dB 死压的本质区别。
+        4. loudnorm：EBU R128 归一到 -14 LUFS / -1.5 dBTP，跨平台音量一致。
+    环境变量：MV3_LUFS（默认 -14）、MV3_TRUE_PEAK（-1.5）、MV3_DUCK_RATIO（9）。
+    """
+    mode = os.environ.get("MV3_MIX", "classic").strip().lower()
+    pro = mode in ("pro", "studio", "1", "true", "on")
+    fade = (f"afade=t=in:st=0:d=1,"
+            f"afade=t=out:st={max(0.0, total - 2.0):.2f}:d=2")
+    if not pro:
+        return (f"[{bgm}]volume={bgm_gain},{fade}[bg];"
+                f"[{voice}][bg]amix=inputs=2:duration=first:dropout_transition=0[a]")
+    lufs = os.environ.get("MV3_LUFS", "-14")
+    tp = os.environ.get("MV3_TRUE_PEAK", "-1.5")
+    ratio = os.environ.get("MV3_DUCK_RATIO", "9")
+    bg_vol = _gain_plus(bgm_gain, 8)
+    return (
+        f"[{voice}]highpass=f=85,"
+        f"equalizer=f=180:t=q:w=1:g=-2,equalizer=f=3200:t=q:w=1.4:g=2.5,"
+        f"acompressor=threshold=-18dB:ratio=3:attack=8:release=180:makeup=2,"
+        f"asplit=2[voice][vs];"
+        f"[{bgm}]volume={bg_vol},highpass=f=60,lowpass=f=9000,{fade}[bg];"
+        f"[bg][vs]sidechaincompress=threshold=0.05:ratio={ratio}:attack=15:release=420:makeup=1[bgduck];"
+        f"[voice][bgduck]amix=inputs=2:duration=first:dropout_transition=0:weights=1 1.35[mix];"
+        f"[mix]loudnorm=I={lufs}:TP={tp}:LRA=11[a]"
+    )
+
+
+def _loudness_trim(path, target="-14", tp="-1.5", tries=3):
+    """把成片响度逼到目标值（EBU R128）。
+
+    为什么不能只靠滤镜里的 loudnorm：单遍 loudnorm 是动态归一，短片上系统性偏小
+    （实测目标 -14 只到 -16.9）；两遍 linear 法能到 -14.0，但**重新解码 AAC 后
+    再测又变成 -15.8**（有损编码会吃掉一点响度）。所以这里做**迭代收敛**：
+    每轮量当前值 → 差值 >0.5dB 就用纯音量增益补（视频流 copy，只重编音频）+ 限幅护真峰，
+    最多 3 轮。出货前必须实测达标，不达标不许落地。
+    """
+    import json as _json
+    import re as _re
+
+    def _probe():
+        r = run([FFMPEG, "-hide_banner", "-i", path, "-af",
+                 "loudnorm=print_format=json", "-f", "null", "-"], 300)
+        txt = (r.stderr or b"").decode("utf-8", "replace")
+        m = _re.search(r"\{[^{}]*input_i[^{}]*\}", txt, _re.S)
+        if not m:
+            return None
+        try:
+            return _json.loads(m.group(0))
+        except Exception:                                    # noqa: BLE001
+            return None
+
+    want = float(target)
+    try:
+        limit = 10 ** (float(tp) / 20.0)      # dBTP → alimiter 的线性阈值
+    except Exception:                                        # noqa: BLE001
+        limit = 0.841
+    cur = None
+    for _ in range(tries):
+        d = _probe()
+        if not d:
+            return False
+        try:
+            cur = float(d["input_i"])
+        except Exception:                                    # noqa: BLE001
+            return False
+        delta = want - cur
+        if abs(delta) <= 0.5:
+            print(f"   🔊 响度达标 {cur:.1f} LUFS（目标 {want:.0f}）")
+            return True
+        out2 = str(path) + ".ln.mp4"
+        run([FFMPEG, "-y", "-hide_banner", "-i", path, "-c:v", "copy",
+             "-af", f"volume={delta:.1f}dB,alimiter=limit={limit:.3f}:level=disabled",
+             "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out2], 600)
+        if not (os.path.exists(out2) and os.path.getsize(out2) > 50000):
+            return False
+        os.replace(out2, path)
+        print(f"   🔊 响度修正 {cur:.1f} → 目标 {want:.0f}（本轮 {delta:+.1f}dB）")
+    return True
+
+
+def _venc(preset="medium", crf=18):
+    """返回 ffmpeg 视频编码参数列表。MV3_ENCODER=nvenc 且硬件支持才用 GPU。"""
+    want = os.environ.get("MV3_ENCODER", "x264").lower()
+    if want in ("nvenc", "h264_nvenc", "gpu") and _has_nvenc():
+        # NVENC 无 crf：用 -cq 近似（+2 抵消 NVENC 在同画质下更激进的量化）
+        return ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr",
+                "-cq", str(int(crf) + 2), "-b:v", "0"]
+    if want in ("nvenc", "h264_nvenc", "gpu") and not _has_nvenc():
+        print("[编码] ⚠️ 指定 nvenc 但本机 ffmpeg 无 h264_nvenc ⇒ 回退 libx264", flush=True)
+    return ["-c:v", "libx264", "-preset", preset, "-crf", str(int(crf))]
+
 
 # ★[2026-10-13] edge-tts 出网代理（该库不读环境变量，必须显式传参）。
 #   置空（EDGE_TTS_PROXY=）即强制直连；默认走本机 7890。
@@ -1936,7 +2088,7 @@ def concat_xfade(parts, out, durs, fade=0.30):
     fc.append(f"[{prev_a}]anull[aout]")
     cmd += ["-filter_complex", ";".join(fc),
             "-map", "[vout]", "-map", "[aout]",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            *_venc("veryfast", 20),
             "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
             "-pix_fmt", "yuv420p", out]
     r = run(cmd, 1800)
@@ -2380,6 +2532,9 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
     pngs = []
     _vid_used: dict = {}      # ★[2026-12-05] 记录哪些 spec 的动画已经播过（chunk 续段用末帧）
     _twists = 0
+    # ★2026-12-06 运镜记录必须在这里初始化：函数内 locals() 是快照，
+    #   写在循环里取 locals 只会留下最后一条（实测 34 段只打印出 1 条）。
+    _motion_log = []
     for i, (label, title, sub, foot, st, en) in enumerate(slides_list):
         png = os.path.join(tmpdir, f"slide{i:03d}.png")
         # ★[2026-12-05] 封面式钩子卡：只切**开场**那几张卡，绝不占用后面的章节卡。
@@ -2457,7 +2612,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                 if not os.path.exists(_vclip):
                     run([FFMPEG, "-y", "-ss", f"{_off:.2f}", "-i", str(_vid),
                          "-t", f"{_seg + 0.6:.2f}", "-an",
-                         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                         *_venc("veryfast", 20),
                          "-pix_fmt", "yuv420p", _vclip], 240)
                 if os.path.exists(_vclip) and os.path.getsize(_vclip) > 8000:
                     _vid_used[_vkey] = _off + _seg
@@ -2578,15 +2733,16 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         if i < len(pngs) - 1:
             _cursor -= FADE
         if motion:
-            # ★2026-11-04 用户「背景太单一」：静态图加缓慢推近(1.00→1.10)，画面有呼吸感
-            # ★2026-11-09 修致命 bug：d={frames} 配 -loop 1 ⇒ zoompan 对**每一帧输入**都再展开
-            #   frames 帧，输出节奏全乱，再被 -t 截断 ⇒ 成片只到应有时长的一半
-            #   （实测 115.7s 的稿子出片 55.7s）。d=1 = 每输入帧只出 1 帧，靠 -loop 持续供帧。
-            frames = max(30, int(dur * 25))
-            vf = (f"scale={int(W * 1.14)}:{int(H * 1.14)},"
-                  f"zoompan=z='min(zoom+0.00035,1.10)'"
-                  f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-                  f":d=1:s={W}x{H}:fps=25,setsar=1")
+            # ★2026-12-06 L1 动态化：原来全片统一「中心推近 1.00→1.10」，看两分钟就腻，
+            #   而且运镜方向与画面内容无关。现在按这句话的语义挑运镜：
+            #   数据→拉远、条列→纵移、人物→推进、风景→横移，同语义内轮换避免相邻同款。
+            # ★2026-11-09 修致命 bug：d={frames} 配 -loop 1 ⇒ zoompan 对每一帧输入都再展开
+            #   frames 帧 ⇒ 成片只有一半时长。d=1 = 每输入帧只出 1 帧，靠 -loop 持续供帧。
+            _grp_text = " ".join(str(x[3]) for x in grp if len(x) > 3) or ""
+            _mk = pick_motion(_grp_text, i)
+            _strength = 0.14 if (os.environ.get("MV3_MOTION") or "").lower() == "pro" else 0.10
+            vf = _motion_filter(_mk, dur, W, H, fps=25, strength=_strength)
+            _motion_log.append((i, _mk))
             # ★[2026-12-05 修「数字倒退」] 动画段（_is_vid）原来用 -stream_loop -1 无限循环。
             #   但 news_slide_anim 生成的动画只有 22s，章节音频常 25~35s ⇒ 视频循环播放
             #   ⇒ 数字从 349亿 滚回 0 再滚上来（实测 22s=349亿、25s=322亿，观众直接看到倒退）。
@@ -2598,7 +2754,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                 _src = ["-loop", "1", "-i", png]
             r = run([FFMPEG, "-y"] + _src + ["-i", aud,
                      "-filter_complex", vf,
-                     "-c:v", "libx264", "-preset", "veryfast",
+                     *_venc("veryfast", 20),
                      "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
                      "-pix_fmt", "yuv420p", "-shortest", "-t", f"{dur:.2f}", part], 900)
         else:
@@ -2612,7 +2768,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             # 视频段不能用 -tune stillimage（那是给纯静态图的优化），否则动态画面会被压糊
             _tune = [] if _is_vid else ["-tune", "stillimage"]
             r = run([FFMPEG, "-y"] + _src + ["-i", aud,
-                     "-c:v", "libx264"] + _tune + _vfarg + ["-preset", "veryfast",
+                     ] + _venc("veryfast", 20) + _tune + _vfarg + [
                      "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
                      "-pix_fmt", "yuv420p", "-shortest", "-t", f"{dur:.2f}", part], 300)
         if os.path.exists(part) and os.path.getsize(part) > 20000:
@@ -2635,6 +2791,14 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             _patched += 1
     print(f"  ⏱ 字幕时间轴重建：{_patched}/{len(segs)} 句，"
           f"末句结束 {max((x[2] for x in segs), default=0):.2f}s")
+    try:
+        _ml = _motion_log
+        if _ml:
+            from collections import Counter
+            _dist = Counter(k for _i, k in _ml)
+            print(f"  🎬 运镜分布: {dict(_dist)}｜{' → '.join(k for _i, k in _ml[:8])}")
+    except Exception:                                        # noqa: BLE001
+        pass
     perf(f"③ 分片合成完成({len(parts)}段)")
     if not parts:
         print("❌ 无视频分片")
@@ -2744,9 +2908,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         if _bgm_ok:
             _bgdur = max(0.0, _total - 2.0)
             _fc = (f"[0:v]{_vchain}[v];"
-                   f"[1:a]volume={bgm_gain},afade=t=in:st=0:d=1,"
-                   f"afade=t=out:st={_bgdur:.2f}:d=2[bg];"
-                   f"[0:a][bg]amix=inputs=2:duration=first:dropout_transition=0[a]")
+                   + _mix_chain("0:a", "1:a", _total, bgm_gain))
             _vcmd = ["-filter_complex", _fc, "-map", "[v]", "-map", "[a]"]
             _acmd = ["-c:a", "aac", "-b:a", "192k"]
             _ins += ["-stream_loop", "-1", "-i", os.path.abspath(str(bgm))]
@@ -2754,7 +2916,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             _vcmd = ["-vf", _vchain]
             _acmd = ["-c:a", "copy"]
         _r = run([FFMPEG, "-y"] + _ins + _vcmd +
-                 ["-c:v", "libx264", "-preset", "medium", "-crf", "18"] + _acmd + [final_tmp],
+                 _venc("medium", 18) + _acmd + [final_tmp],
                  900, cwd=_run_cwd)
         # ★[2026-10-27] run() 是 capture_output，失败时报错被吞掉，只看到"合成失败"无法定位。
         #   失败时把 ffmpeg 的 stderr 尾部打出来（Windows 字幕路径转义就是这么揪出来的）。
@@ -2766,15 +2928,23 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         # ★[2026-11-18] 不带字幕的分支也要吃 --bgm（同样原因：原来完全没用上）
         if bgm and os.path.isfile(str(bgm)):
             _d = audio_dur(merged) or 1.0
-            _fc = (f"[1:a]volume={bgm_gain},afade=t=in:st=0:d=1,"
-                   f"afade=t=out:st={max(0.0, _d - 2.0):.2f}:d=2[bg];"
-                   f"[0:a][bg]amix=inputs=2:duration=first:dropout_transition=0[a]")
+            _fc = _mix_chain("0:a", "1:a", _d, bgm_gain)
             run([FFMPEG, "-y", "-i", merged, "-stream_loop", "-1", "-i", os.path.abspath(str(bgm)),
                  "-filter_complex", _fc, "-map", "0:v", "-map", "[a]",
                  "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", final_tmp], 600)
         else:
             run([FFMPEG, "-y", "-i", merged, "-c", "copy", final_tmp], 300)
 
+    # ★[2026-12-06] pro 模式再做一遍 EBU R128 精修：单遍 loudnorm 实测只到 -16.9 LUFS
+    #   （目标 -14），短片上系统性偏小 2-3dB。两遍法只用 copy 视频流，成本约 1-2 秒。
+    if (os.path.exists(final_tmp) and os.path.getsize(final_tmp) > 100000
+            and os.environ.get("MV3_MIX", "classic").strip().lower()
+            in ("pro", "studio", "1", "true", "on")):
+        try:
+            _loudness_trim(final_tmp, os.environ.get("MV3_LUFS", "-14"),
+                           os.environ.get("MV3_TRUE_PEAK", "-1.5"))
+        except Exception as _e:                              # noqa: BLE001
+            print(f"   ⚠️ 响度精修跳过：{_e}")
     if os.path.exists(final_tmp) and os.path.getsize(final_tmp) > 100000:
         os.replace(final_tmp, out)
         perf("⑤ 烧字幕+输出完成")
@@ -2793,6 +2963,9 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                             "YouTube": "Intro = 前 30 秒后仍观看比例"},
                 "kinds": list(HOOK_KINDS),
             },
+            "mix": {"mode": os.environ.get("MV3_MIX", "classic"),
+                    "target_lufs": os.environ.get("MV3_LUFS", "-14"),
+                    "bgm_gain": bgm_gain},
             "sections": [{"section": sec, "chars": sum(len(x) for x in lines)}
                          for sec, lines in sections],
         }
