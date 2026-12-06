@@ -1,0 +1,66 @@
+name: render-video
+
+# ★2026-12-06 第 5 级渲染兜底：GitHub Actions 免费 runner（ubuntu-latest）
+# 用途：NAS 四级兜底（Modal → 家庭电脑 → 工作电脑 → Kaggle）全部不可用时的最后一条路。
+# 由 /opt/data/scripts/render_gha_backend.py 触发：它把口播稿推到 render_in/<name>.md，
+# 派发本 workflow，跑完取 artifact 里的 mp4 传回 NAS。
+#
+# 为什么 runner 能跑：make_video_v3.py 的 NAS 护栏判据是「MemTotal ≥ 12GB 即放行」，
+# ubuntu-latest runner 有 16GB ⇒ 不会被误拦。
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "job 名（对应 render_in/<name>.md）"
+        required: true
+      size:
+        description: "画面尺寸 WxH"
+        required: false
+        default: "1080x1920"
+      extra:
+        description: "额外参数（如 --subs on --hook-card ...）"
+        required: false
+        default: "--subs on"
+
+concurrency:
+  group: render-${{ inputs.name }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装依赖（ffmpeg + 中文字体 + edge-tts）
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-wqy-zenhei fonts-wqy-microhei fonts-noto-cjk
+          python3 -m pip install -q --upgrade pip
+          python3 -m pip install -q edge-tts pillow
+          ffmpeg -version | head -1
+          fc-list :lang=zh | head -3
+
+      - name: 渲染
+        env:
+          MV3_CLOUD: "1"
+        run: |
+          set -o pipefail
+          mkdir -p out
+          SRC="render_in/${{ inputs.name }}.md"
+          echo "src=$SRC size=${{ inputs.size }} extra=${{ inputs.extra }}"
+          test -s "$SRC" || { echo "❌ 找不到口播稿 $SRC"; exit 2; }
+          python3 render/make_video_v3.py "$SRC" "out/${{ inputs.name }}.mp4" \
+            --size "${{ inputs.size }}" ${{ inputs.extra }} 2>&1 | tail -40
+          ls -la out/
+
+      - name: 上传成片
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ inputs.name }}
+          path: out/
+          retention-days: 3
+          if-no-files-found: warn
