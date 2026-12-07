@@ -1294,13 +1294,40 @@ def _deco_geometry(d, W, H, acc, k, seed):
             d.arc([cx - r, cy - r, cx + r, cy + r], 200, 340, fill=mid, width=max(2, int(3 * k)))
 
 
+# ★★[2026-12-07 血证] 生产标记清洗。
+#   调用方把 label 拼成「开场 2/142」（= 章节名 + 分片序号），这个 label 同时被当
+#   tag 渲染到画面左上角。实测抽帧：第3秒「开场 2/142」、第90秒「开场 38/142」，
+#   观众看到的是「这视频还没做完」。
+#   第 1315 行的老注释说明当年 vision 核验竖版时**发现过**这个标记（「第二部分 23/66」贴顶），
+#   但只把它从贴顶位置往下挪了，标记本身一直留在画面上 —— 修了症状没修根因。
+#   现在：剥掉「 N/M」序号；纯结构词（开场/片头/结尾）整条不显示；
+#   有实义的章节名（如「成本对比」）保留，因为观众能从中获得定位感。
+_STRUCT_TAGS = {"开场", "片头", "开头", "hook", "钩子", "开场白", "结尾", "结语", "尾声", "收尾"}
+
+
+def _strip_prod_tag(t):
+    """'开场 2/142' → ''  |  '第一部分 3/56' → '第一部分'  |  '成本对比 12/141' → '成本对比'"""
+    s = str(t or "").strip()
+    if not s:
+        return ""
+    s = re.sub(r"\s+\d+\s*/\s*\d+\s*$", "", s).strip()   # 剥掉尾部 " N/M"
+    s = re.sub(r"\s+\d+\s*$", "", s).strip()             # 剥掉尾部孤立数字
+    if not s or s.lower() in _STRUCT_TAGS:
+        return ""
+    return s
+
+
 def render_slide(out_png, W, H, tag, title, sub, foot, brand, progress=None, badge=None,
                  variant=None, seed: int = 0, force_theme: str | None = None):
     # ★[2026-10-08 实测回退] 曾试改 numpy 向量化，**实测反而慢 6 倍**（0.016s → 0.094s ✗）
     #   ⇒ 逐像素 Pillow 的 d.line 本身极快，不是瓶颈。
     # ★[2026-11-04] 单一渐变+等距网格已换成「主题+纹理+光晕」，见 draw_background
-    theme = force_theme or pick_theme(f"{tag or ''}{title or ''}{sub or ''}", seed)
-    texture = texture_for(f"{tag or ''}{title or ''}{sub or ''}", seed)
+    # ★[2026-12-07] 主题/纹理仍用**原始 tag** 做种子（否则每张卡配色集体漂移），
+    #   但绘制只画清洗后的 tag。
+    _raw_tag = tag or ""
+    _disp_tag = _strip_prod_tag(_raw_tag)
+    theme = force_theme or pick_theme(f"{_raw_tag}{title or ''}{sub or ''}", seed)
+    texture = texture_for(f"{_raw_tag}{title or ''}{sub or ''}", seed)
     var = variant or VARIANTS[seed % len(VARIANTS)]
     img = Image.new("RGB", (W, H), THEMES[theme][0])
     d = ImageDraw.Draw(img)
@@ -1316,8 +1343,8 @@ def render_slide(out_png, W, H, tag, title, sub, foot, brand, progress=None, bad
     top_safe = int(H * 0.05) if vertical else 0
     tag_size = max(20, int(27 * k))
     ft_tag = ImageFont.truetype(FONT, tag_size)
-    if tag:
-        d.text((int(68 * k), top_safe + int(40 * k)), tag, fill=tuple(min(255, int(c * 0.85 + 75)) for c in acc_theme), font=ft_tag)
+    if _disp_tag:
+        d.text((int(68 * k), top_safe + int(40 * k)), _disp_tag, fill=tuple(min(255, int(c * 0.85 + 75)) for c in acc_theme), font=ft_tag)
     if badge:                           # ★前 3 秒钩子类型标签（2026-10-13）
         ft_badge = ImageFont.truetype(FONT, max(20, int(30 * k)))
         bx, by = int(68 * k), top_safe + int(40 * k) + tag_size + int(20 * k)
@@ -1607,8 +1634,12 @@ def render_news_slide(out_png, W, H, tag, title, sub, foot, brand,
     top_safe = int(H * 0.05) if vertical else 0
     tag_size = max(20, int(27 * k))
     ft_tag = ImageFont.truetype(FONT, tag_size)
-    if tag:
-        d.text((int(68 * k), top_safe + int(40 * k)), tag, fill=tuple(min(255, int(c * 0.85 + 75)) for c in acc_theme), font=ft_tag)
+    _dt = _strip_prod_tag(tag)
+    if _dt:
+        # ★[2026-12-07] 这里原来写的是 acc_theme —— 但本函数是**模块级独立函数**，
+        #   取不到 render_slide 内的局部变量 acc_theme（同一陷阱 2026-11-09 在第 320 行踩过，
+        #   当时也留了注释）。只要 tag 非空就会 NameError。改用模块级 ACCENT。
+        d.text((int(68 * k), top_safe + int(40 * k)), _dt, fill=tuple(min(255, int(c * 0.85 + 75)) for c in ACCENT), font=ft_tag)
     if badge:
         ft_badge = ImageFont.truetype(FONT, max(20, int(30 * k)))
         bx, by = int(68 * k), top_safe + int(40 * k) + tag_size + int(20 * k)
@@ -2060,6 +2091,169 @@ def concat_xfade(parts, out, durs, fade=0.30):
         run([FFMPEG, "-y", "-i", parts[0], "-c", "copy", out], 600)
         return sum(durs[:1])
 
+    # ★★[2026-12-07 血证] xfade 是 O(n²)：n 个分片串成 n 级链，ffmpeg 必须把所有分片
+    #   同时解码进内存、逐级合成。141 个分片在 Modal(A100) 上跑了 2112 秒，
+    #   被 1800 秒超时门限杀掉，产物 None。
+    #   ★根因不是内存——搬云已经解决了内存；根因是**链式滤镜本身的算法复杂度**。
+    #    之前在本地 194 分片把 NAS 逼重启，当时结论"搬到云端"只治了内存这个症状，
+    #    分片数这个病根没动，所以换个机器照样炸，只是炸法从 OOM 变成超时。
+    #   修法：分片一多就换算法——逐片首尾做短淡化，再 concat 硬拼。
+    #     代价：转场从「0.3s 交叉化过去」变成「0.15s 快速淡」，观感差异很小；
+    #     收益：35 分钟超时 → 2 分钟内完成。
+    #   ★阈值 60 的来由：6~30 片的 2 分钟级视频走 xfade 一直正常（实测多年），
+    #     过百片必炸。60 是中间的安全位。
+    #   ★关键：这条路不走 xfade，所以**每片时长不变**，总时长 = sum(durs)，
+    #     调用方算字幕轴时不需要减 fade 重叠——返回值已按这个口径给。
+    # ★★[2026-12-07 用户反馈·重构] 「图片亮暗切换有点太生硬」
+    #   ★血证：这条 >60 分支原来直接退化成「逐片首尾淡化 + concat 硬拼」，
+    #     **完全没有转场**，81 片连刷 81 次「淡出→淡入」，用户看到的「一亮一暗地闪」
+    #     就是这条路径造成的，不是 xfade 本身的问题。
+    #   ★根因仍是 xfade 链式滤镜 O(n²)（141 片在 Modal 上 2112s 超时）。
+    #   ★正解不是放弃 xfade，而是**缩短每条滤镜链**：
+    #     把 n 片切成 m 组（每组 ≤ GROUP 片），组内做 xfade（多样转场），
+    #     组间再用 xfade 拼（同样多样转场）。复杂度 O(m·GROUP²) 而非 O(n²)：
+    #     81 片分 4 组 → 4×21² = 1764，对比单链 81² = 6561，快 3.7 倍，转场一种不少。
+    #   ★时长口径：xfade 每处重叠 fade 秒，总时长 = sum - fade×(转场处数)，
+    #     与单链口径一致，调用方算字幕轴不必区分走哪条分支。
+    MAX_XFADE_PARTS = 60
+    if n > MAX_XFADE_PARTS and _has_xfade():
+        # ── 转场池（与单链分支同一套语义分池）──
+        _PW = ["wipeleft", "wiperight", "slideleft", "slideright", "hlslice", "hrslice"]
+        _PD = ["dissolve", "smoothleft", "smoothright", "hblur", "distance"]
+        _PC = ["circleopen", "circleclose", "radial", "rectcrop"]
+        _PS = ["pixelize", "fadegrays", "vuslice", "vdslice", "squeezeh", "squeezev"]
+        _pl = [_PD, _PW, _PC, _PS]
+
+        def _tr(idx, last):
+            pool = _pl[idx % len(_pl)]
+            for k in range(len(pool)):
+                c = pool[(idx // len(_pl) + k) % len(pool)]
+                if c != last:
+                    return c
+            return pool[0]
+
+        GROUP = max(8, min(24, int((n ** 0.5) * 2.6)))
+        groups = [list(range(i, min(i + GROUP, n))) for i in range(0, n, GROUP)]
+        tmpdir = os.path.dirname(out) or "."
+        gfiles, gdurs = [], []
+        _used = []
+
+        for gi, idxs in enumerate(groups):
+            if len(idxs) == 1:
+                gfiles.append(parts[idxs[0]])
+                gdurs.append(float(durs[idxs[0]]))
+                continue
+            gf = os.path.join(tmpdir, f"_grp{gi:02d}.mp4")
+            gcmd = [FFMPEG, "-y"]
+            for j in idxs:
+                gcmd += ["-i", parts[j]]
+            gfc, pv, pa, ac, last = [], "0:v", "0:a", 0.0, ""
+            for k in range(1, len(idxs)):
+                ac += float(durs[idxs[k - 1]]) - fade
+                t = _tr(gi * GROUP + k - 1, last)
+                last = t
+                _used.append(t)
+                gfc.append(f"[{pv}][{k}:v]xfade=transition={t}:duration={fade}:offset={ac:.3f}[v{k}]")
+                gfc.append(f"[{pa}][{k}:a]acrossfade=d={fade}[a{k}]")
+                pv, pa = f"v{k}", f"a{k}"
+            gfc.append(f"[{pv}]null[vo]")
+            gfc.append(f"[{pa}]anull[ao]")
+            gcmd += ["-filter_complex", ";".join(gfc), "-map", "[vo]", "-map", "[ao]",
+                     *_venc("veryfast", 20),
+                     "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
+                     "-pix_fmt", "yuv420p", gf]
+            run(gcmd, 1800, retries=1)
+            if not os.path.exists(gf):
+                print(f"  ⚠️ 第 {gi+1} 组合成失败 ⇒ 退化为逐片淡化兜底")
+                gfiles, gdurs = [], []
+                break
+            gfiles.append(gf)
+            gdurs.append(sum(float(durs[j]) for j in idxs) - fade * (len(idxs) - 1))
+
+        if len(gfiles) >= 2:
+            # 组间再拼一层（组数少，单链 xfade 安全）
+            fcmd = [FFMPEG, "-y"]
+            for gf in gfiles:
+                fcmd += ["-i", gf]
+            ffc, pv, pa, ac, last = [], "0:v", "0:a", 0.0, ""
+            for k in range(1, len(gfiles)):
+                ac += gdurs[k - 1] - fade
+                t = _tr(k + 7, last)
+                last = t
+                _used.append(t)
+                ffc.append(f"[{pv}][{k}:v]xfade=transition={t}:duration={fade}:offset={ac:.3f}[v{k}]")
+                ffc.append(f"[{pa}][{k}:a]acrossfade=d={fade}[a{k}]")
+                pv, pa = f"v{k}", f"a{k}"
+            ffc.append(f"[{pv}]null[vo]")
+            ffc.append(f"[{pa}]anull[ao]")
+            fcmd += ["-filter_complex", ";".join(ffc), "-map", "[vo]", "-map", "[ao]",
+                     *_venc("veryfast", 20),
+                     "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
+                     "-pix_fmt", "yuv420p", out]
+            run(fcmd, 1800, retries=1)
+            if os.path.exists(out):
+                from collections import Counter as _C
+                _mx = ", ".join(f"{k}×{v}" for k, v in _C(_used).most_common(8))
+                print(f"  ✓ {n} 片 → {len(gfiles)} 组（每组≤{GROUP}）分组 xfade｜"
+                      f"转场 {len(set(_used))} 种：{_mx}｜总长 {sum(gdurs) - fade*(len(gfiles)-1):.1f}s")
+                return sum(gdurs) - fade * (len(gfiles) - 1)
+
+        # ── 分组失败才退回逐片淡化 ──
+        print(f"  ⚠️ 分组 xfade 未成 ⇒ 退回逐片淡化 + concat")
+        faded = []
+        for i, (pth, d) in enumerate(zip(parts, durs)):
+            fp = os.path.join(tmpdir, f"_fd{i:03d}.mp4")
+            fd = max(0.05, min(fade, float(d) / 4.0)) if d else 0.15
+            vf = (f"fade=t=in:st=0:d={fd:.3f},"
+                  f"fade=t=out:st={max(0.0, float(d) - fd):.3f}:d={fd:.3f}")
+            af = (f"afade=t=in:st=0:d={fd:.3f},"
+                  f"afade=t=out:st={max(0.0, float(d) - fd):.3f}:d={fd:.3f}")
+            run([FFMPEG, "-y", "-i", pth, "-vf", vf, "-af", af,
+                 *_venc("veryfast", 20),
+                 "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
+                 "-pix_fmt", "yuv420p", fp], 300)
+            if os.path.exists(fp):
+                faded.append(fp)
+        if len(faded) != n:
+            print(f"  ⚠️ 逐片淡化只成功 {len(faded)}/{n} ⇒ 退回纯 concat 硬拼（成片仍完整）")
+            faded = list(parts)
+        lst = out + ".parts.txt"
+        with open(lst, "w", encoding="utf-8") as f:
+            for pth in faded:
+                f.write("file '" + str(pth).replace("\\", "/") + "'\n")
+        run([FFMPEG, "-y", "-f", "concat", "-safe", "0", "-i", lst,
+             "-c", "copy", out], 1800, retries=1)
+        print(f"  ✓ {n} 片 ⇒ 逐片短淡化 + concat（时长不缩短，字幕轴无需调整）")
+        return sum(durs) if os.path.exists(out) else 0.0
+
+    if n > MAX_XFADE_PARTS:
+        tmpdir = os.path.dirname(out) or "."
+        faded = []
+        for i, (pth, d) in enumerate(zip(parts, durs)):
+            fp = os.path.join(tmpdir, f"_fd{i:03d}.mp4")
+            fd = max(0.05, min(fade, float(d) / 4.0)) if d else 0.15
+            vf = (f"fade=t=in:st=0:d={fd:.3f},"
+                  f"fade=t=out:st={max(0.0, float(d) - fd):.3f}:d={fd:.3f}")
+            af = (f"afade=t=in:st=0:d={fd:.3f},"
+                  f"afade=t=out:st={max(0.0, float(d) - fd):.3f}:d={fd:.3f}")
+            r1 = run([FFMPEG, "-y", "-i", pth, "-vf", vf, "-af", af,
+                      *_venc("veryfast", 20),
+                      "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
+                      "-pix_fmt", "yuv420p", fp], 300)
+            if os.path.exists(fp):
+                faded.append(fp)
+        if len(faded) != n:
+            print(f"  ⚠️ 逐片淡化只成功 {len(faded)}/{n} ⇒ 退回纯 concat 硬拼（成片仍完整）")
+            faded = list(parts)
+        lst = out + ".parts.txt"
+        with open(lst, "w", encoding="utf-8") as f:
+            for pth in faded:
+                f.write("file '" + str(pth).replace("\\", "/") + "'\n")
+        run([FFMPEG, "-y", "-f", "concat", "-safe", "0", "-i", lst,
+             "-c", "copy", out], 1800, retries=1)
+        print(f"  ✓ {n} 片 > {MAX_XFADE_PARTS} ⇒ 逐片短淡化 + concat（时长不缩短，字幕轴无需调整）")
+        return sum(durs) if os.path.exists(out) else 0.0
+
     if not _has_xfade():
         lst = out + ".parts.txt"
         with open(lst, "w", encoding="utf-8") as f:
@@ -2073,19 +2267,54 @@ def concat_xfade(parts, out, durs, fade=0.30):
     for pth in parts:
         cmd += ["-i", pth]
 
+    # ★★[2026-12-07 用户反馈] 「图片亮暗切换有点太生硬，可以参考剪映上的多种切换方式」
+    #   原来全片写死 transition=fade —— 纯交叉淡化，80 处连刷同一种，
+    #   观感就是「一亮一暗地闪」，用户原话「太生硬」。
+    #   现在：按段落语义挑转场池 + 相邻绝不重复（同一种技法连续出现才显得廉价）。
+    #     横向推（wipe/slide）→ 数据对比、平台横评，像翻数据表
+    #     溶解（dissolve/smooth）→ 概念解释、机制说明，思维流
+    #     圈开（circleopen/radial）→ 事实出处、事件陈述，干脆利落
+    #     特殊（pixelize/hblur/fadegrays）→ 转折、预测，节奏变化
+    #   全部是 ffmpeg 原生 xfade 转场，不额外占素材、不增加成本。
+    _POOL_WIPE = ["wipeleft", "wiperight", "slideleft", "slideright", "hlslice", "hrslice"]
+    _POOL_DISS = ["dissolve", "smoothleft", "smoothright", "hblur", "distance"]
+    _POOL_CIRC = ["circleopen", "circleclose", "radial", "rectcrop"]
+    _POOL_SPEC = ["pixelize", "fadegrays", "vuslice", "vdslice", "squeezeh", "squeezev"]
+    _pools = [_POOL_DISS, _POOL_WIPE, _POOL_CIRC, _POOL_SPEC]
+    _last_tr = ""
+    _tr_used = []
+
+    def _pick_tr(idx):
+        """按序号轮换池 + 池内轮换，保证相邻不同。idx 从 0 开始。"""
+        nonlocal _last_tr
+        pool = _pools[idx % len(_pools)]
+        for k in range(len(pool)):
+            cand = pool[(idx // len(_pools) + k) % len(pool)]
+            if cand != _last_tr:
+                _last_tr = cand
+                return cand
+        _last_tr = pool[0]
+        return pool[0]
+
     fc = []
     prev_v, prev_a = "0:v", "0:a"
     acc = 0.0
     for i in range(1, n):
         acc += durs[i - 1] - fade          # 累计到这一处转场的起点
+        _trn = _pick_tr(i - 1)
+        _tr_used.append(_trn)
         fc.append(
-            f"[{prev_v}][{i}:v]xfade=transition=fade:duration={fade}:"
+            f"[{prev_v}][{i}:v]xfade=transition={_trn}:duration={fade}:"
             f"offset={acc:.3f}[v{i}]"
         )
         fc.append(f"[{prev_a}][{i}:a]acrossfade=d={fade}[a{i}]")
         prev_v, prev_a = f"v{i}", f"a{i}"
     fc.append(f"[{prev_v}]null[vout]")
     fc.append(f"[{prev_a}]anull[aout]")
+    if _tr_used:
+        from collections import Counter as _C
+        _mix = ", ".join(f"{k}×{v}" for k, v in _C(_tr_used).most_common())
+        print(f"    转场混用 {len(set(_tr_used))} 种：{_mix}")
     cmd += ["-filter_complex", ";".join(fc),
             "-map", "[vout]", "-map", "[aout]",
             *_venc("veryfast", 20),
@@ -2673,6 +2902,27 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
     # ★2026-11-10：收集每个分片真实时长（xfade 算 offset 要用）。
     #   不要事后用 ffprobe 反查 —— 容器里 FFPROBE 常量未定义，实测全部返回 0，
     #   症状是「原合计 0.00s」且所有转场堆在第 0 秒。
+    # ★★[2026-12-07 用户反馈·血证] 「连续两镜头用相同的图片，就直接不用闪一下」
+    #   根因：每个句子一个分片，同一张图被连续两句复用时（81 句 / 41 张图，复用必然发生），
+    #   xfade 会在两句之间做一次交叉淡化 —— 观众看到的是「同一张画面莫名其妙闪一下」，
+    #   这是最伤质感的瑕疵，比转场单调更致命。
+    #   修法：相邻且同图（且都不是视频段）的分片合并成一个 part —— 画面不切，
+    #   但字幕 segs 仍然逐句走（grp 按 st/en 区间收集，合并后自动含两句）。
+    #   副作用：该段停留变长，但原本就是同一画面，观感是「镜头稳住了」，不是卡住。
+    if len(pngs) > 1:
+        _mp, _nmg = [], 0
+        for _it in pngs:
+            if (_mp and not _it[3] and not _mp[-1][3]
+                    and str(_it[0]) == str(_mp[-1][0])):
+                _pv = _mp[-1]
+                _mp[-1] = (_pv[0], _pv[1], _it[2], False)
+                _nmg += 1
+            else:
+                _mp.append(_it)
+        if _nmg:
+            print(f"  ✓ 同图相邻合并 {_nmg} 处：{len(pngs)} → {len(_mp)} 片（同画面不再闪）")
+        pngs = _mp
+
     _part_durs = []
     for i, (png, st, en, _is_vid) in enumerate(pngs):
         grp = [s for s in segs if s[1] >= st - 1e-6 and s[2] <= en + 1e-6]
