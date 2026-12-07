@@ -2764,6 +2764,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
     # ★2026-12-06 运镜记录必须在这里初始化：函数内 locals() 是快照，
     #   写在循环里取 locals 只会留下最后一条（实测 34 段只打印出 1 条）。
     _motion_log = []
+    _hook_consumed = 0     # 钩子卡吃掉的句子数（chunk 一卡一句 ⇒ 后面这些下标要跳过）
     for i, (label, title, sub, foot, st, en) in enumerate(slides_list):
         png = os.path.join(tmpdir, f"slide{i:03d}.png")
         # ★[2026-12-05] 封面式钩子卡：只切**开场**那几张卡，绝不占用后面的章节卡。
@@ -2772,10 +2773,18 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         #   成片变成 3 张静态大字卡 + 27 秒音频，等于没有内容。
         #   正确做法：把开场的**句子时间轴**切成 3 段，每段一张钩子卡（自然得到 3-5s），
         #   开场剩余句子仍走常规卡。
+        if slide_mode == "chunk" and i < _hook_consumed:
+            # 这句子已经被前一张钩子卡占用，跳过常规渲染（否则同一时间段出两张卡）
+            continue
         if i == 0 and _hook_cards:
-            _open_segs = [s for s in segs if s[1] >= st - 1e-6 and s[2] <= en + 1e-6] or []
+            # ★[2026-12-07 修正] chunk 模式一卡一句 ⇒ 按「当前卡时间范围」筛 segs 只得到
+            #   1 句，第 2/3 张钩子卡被 break 掉。实测 v4 成片：第 1 秒是钩子卡（8/10），
+            #   第 5 秒退化成普通文字卡（6/10，版式跟封面重复）。
+            #   钩子卡切的是「开场前 N 句」⇒ 直接取 segs 头部 N 句，不按当前卡范围筛。
+            _n_card = min(len(_hook_cards), len(segs))
+            _open_segs = list(segs[:_n_card])
             _used = 0
-            for _j, _hc in enumerate(_hook_cards):
+            for _j, _hc in enumerate(_hook_cards[:_n_card]):
                 if _j >= len(_open_segs):
                     break
                 _hs, _he = _open_segs[_j][1], _open_segs[_j][2]
@@ -2786,6 +2795,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                 print(f"  🎣 钩子卡{_j + 1}[{_hc['kind']}] {_hs:.1f}-{_he:.1f}s "
                       f"({_he - _hs:.1f}s) {_hc['parts'][0][:20]}")
                 _used = _j + 1
+            _hook_consumed = _used    # 后面的句子卡跳过，避免与钩子卡时间重叠
             if _used and _used < len(_open_segs):
                 _rs, _re_ = _open_segs[_used][1], en
                 render_slide(png, W, H, label, title, sub, foot, brand, seed=i,
@@ -3032,6 +3042,15 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             #   修法：不信推算，直接读分片真实时长（18 次 ffprobe 约 1 秒，远比错位便宜）。
             _real = audio_dur(part)
             _part_durs.append(_real if _real > 0.5 else max(0.5, dur - 0.3))
+        else:
+            # ★[2026-12-07] run() 用 capture_output=True ⇒ ffmpeg 的 stderr 全被吞掉。
+            #   实测 Windows 上 103 个分片全失败，控制台只有一句「❌ 无视频分片」，
+            #   完全看不出原因（是滤镜不支持？路径非法？编码器缺失？）。
+            #   失败时必须把 stderr 的尾巴打出来，否则跨机器渲染等于盲飞。
+            _err = (getattr(r, "stderr", b"") or b"").decode("utf-8", "ignore").strip().splitlines()
+            _tail = _err[-1][:180] if _err else "无 stderr"
+            print(f"  ❌ 分片 {i + 1} 失败 rc={getattr(r, 'returncode', '?')} "
+                  f"{os.path.basename(str(part))} | {_tail}")
     # ★2026-11-10：把分片真实时间轴回写到 segs（修「字幕与语音不同步」）
     _patched = 0
     for _k, _seg in enumerate(segs):
