@@ -1,0 +1,970 @@
+{
+  "kw:8个压缩包": {
+    "layout": "auto",
+    "title": "教授主页挂出的原始文件",
+    "sub": "8 个 tar.gz + 5 个 PDF",
+    "img": "render_assets/bhatt.png",
+    "src": "render_assets/bhatt.png",
+    "tag": "原始出处"
+  },
+  "kw:挂到了自己主页": {
+    "layout": "auto",
+    "title": "教授主页挂出的原始文件",
+    "sub": "8 个 tar.gz + 5 个 PDF",
+    "img": "render_assets/bhatt.png",
+    "src": "render_assets/bhatt.png",
+    "tag": "原始出处"
+  },
+  "kw:450万行Lean代码": {
+    "layout": "auto",
+    "title": "教授主页挂出的原始文件",
+    "sub": "8 个 tar.gz + 5 个 PDF",
+    "img": "render_assets/bhatt.png",
+    "src": "render_assets/bhatt.png",
+    "tag": "原始出处"
+  },
+  "kw:人话讲解PDF": {
+    "layout": "auto",
+    "title": "教授主页挂出的原始文件",
+    "sub": "8 个 tar.gz + 5 个 PDF",
+    "img": "render_assets/bhatt.png",
+    "src": "render_assets/bhatt.png",
+    "tag": "原始出处"
+  },
+  "kw:现读代码": {
+    "layout": "auto",
+    "title": "教授主页挂出的原始文件",
+    "sub": "8 个 tar.gz + 5 个 PDF",
+    "img": "render_assets/bhatt.png",
+    "src": "render_assets/bhatt.png",
+    "tag": "原始出处"
+  },
+  "kw:普林斯顿高等研究院": {
+    "layout": "auto",
+    "title": "Bhargav Bhatt 个人主页",
+    "sub": "IAS 数学学院",
+    "img": "render_assets/bhatt_profile.png",
+    "src": "render_assets/bhatt_profile.png",
+    "tag": "当事人"
+  },
+  "kw:普林斯顿大学的Janos": {
+    "layout": "auto",
+    "title": "János Kollár 个人主页",
+    "sub": "Princeton",
+    "img": "render_assets/kollar.png",
+    "src": "render_assets/kollar.png",
+    "tag": "当事人"
+  },
+  "kw:Lean是一个证明助手": {
+    "layout": "auto",
+    "title": "Lean 官方",
+    "sub": "lean-lang.org",
+    "img": "render_assets/lean.png",
+    "src": "render_assets/lean.png",
+    "tag": "工具本体"
+  },
+  "kw:类型检查": {
+    "layout": "auto",
+    "title": "Lean 官方",
+    "sub": "lean-lang.org",
+    "img": "render_assets/lean.png",
+    "src": "render_assets/lean.png",
+    "tag": "工具本体"
+  },
+  "kw:符不符合逻辑规则": {
+    "layout": "auto",
+    "title": "Lean 官方教程",
+    "sub": "Theorem Proving in Lean 4",
+    "img": "render_assets/lean_doc.png",
+    "src": "render_assets/lean_doc.png",
+    "tag": "机制说明"
+  },
+  "kw:检查器做独立审计": {
+    "layout": "auto",
+    "title": "Lean 数学库社区",
+    "sub": "mathlib",
+    "img": "render_assets/lean_community.png",
+    "src": "render_assets/lean_community.png",
+    "tag": "生态"
+  },
+  "kw:Lean自己的检查器": {
+    "layout": "auto",
+    "title": "Lean 数学库社区",
+    "sub": "mathlib",
+    "img": "render_assets/lean_community.png",
+    "src": "render_assets/lean_community.png",
+    "tag": "生态"
+  },
+  "kw:编译": {
+    "layout": "auto",
+    "title": "Lean 4 源码仓库",
+    "sub": "github.com/leanprover/lean4",
+    "img": "render_assets/lean_github.png",
+    "src": "render_assets/lean_github.png",
+    "tag": "仓库"
+  },
+  "kw:代码在两位教授": {
+    "layout": "auto",
+    "title": "Lean 4 源码仓库",
+    "sub": "github.com/leanprover/lean4",
+    "img": "render_assets/lean_github.png",
+    "src": "render_assets/lean_github.png",
+    "tag": "仓库"
+  },
+  "kw:OpenAI公开了一个仓库": {
+    "layout": "auto",
+    "title": "45 万行 vs 450 万行",
+    "sub": "十天，十倍",
+    "img": "render_assets/c5_scale.png",
+    "src": "render_assets/c5_scale.png",
+    "tag": "规模对比"
+  },
+  "kw:45万是45万的十倍": {
+    "layout": "auto",
+    "title": "45 万行 vs 450 万行",
+    "sub": "十天，十倍",
+    "img": "render_assets/c5_scale.png",
+    "src": "render_assets/c5_scale.png",
+    "tag": "规模对比"
+  },
+  "kw:每周三十小时GPU": {
+    "layout": "auto",
+    "title": "Kaggle 官方 GPU 配额",
+    "sub": "30 小时/周",
+    "img": "render_assets/kaggle_doc.png",
+    "src": "render_assets/kaggle_doc.png",
+    "tag": "实测①"
+  },
+  "kw:开会排队": {
+    "layout": "auto",
+    "title": "Kaggle 配额文档",
+    "sub": "kaggle.com/docs",
+    "img": "render_assets/kaggle_pricing.png",
+    "src": "render_assets/kaggle_pricing.png",
+    "tag": "实测①"
+  },
+  "kw:排队实测": {
+    "layout": "auto",
+    "title": "Kaggle 配额文档",
+    "sub": "kaggle.com/docs",
+    "img": "render_assets/kaggle_pricing.png",
+    "src": "render_assets/kaggle_pricing.png",
+    "tag": "实测①"
+  },
+  "kw:每月三十美元额度": {
+    "layout": "auto",
+    "title": "Modal 定价页",
+    "sub": "modal.com/pricing",
+    "img": "render_assets/modal_pricing.png",
+    "src": "render_assets/modal_pricing.png",
+    "tag": "实测②"
+  },
+  "kw:按秒计费不排队": {
+    "layout": "auto",
+    "title": "同样一小时，三种卡差多少",
+    "sub": "按 Modal 公开价",
+    "img": "render_assets/c10_gpu_price.png",
+    "src": "render_assets/c10_gpu_price.png",
+    "tag": "成本结构"
+  },
+  "kw:按GPU计价": {
+    "layout": "auto",
+    "title": "$30 额度能买多少小时",
+    "sub": "T4 50.8h / A100 14.3h / H100 7.6h",
+    "img": "render_assets/c2_modal_hours.png",
+    "src": "render_assets/c2_modal_hours.png",
+    "tag": "实测②"
+  },
+  "kw:A100四十G": {
+    "layout": "auto",
+    "title": "Modal GPU 文档",
+    "sub": "按秒计费",
+    "img": "render_assets/modal_docs.png",
+    "src": "render_assets/modal_docs.png",
+    "tag": "实测②"
+  },
+  "kw:五十点八小时": {
+    "layout": "auto",
+    "title": "$30 额度能买多少小时",
+    "sub": "T4 50.8h / A100 14.3h / H100 7.6h",
+    "img": "render_assets/c2_modal_hours.png",
+    "src": "render_assets/c2_modal_hours.png",
+    "tag": "实测②"
+  },
+  "kw:只有七点六小时": {
+    "layout": "auto",
+    "title": "$30 额度能买多少小时",
+    "sub": "T4 50.8h / A100 14.3h / H100 7.6h",
+    "img": "render_assets/c2_modal_hours.png",
+    "src": "render_assets/c2_modal_hours.png",
+    "tag": "实测②"
+  },
+  "kw:第四家，Colab": {
+    "layout": "auto",
+    "title": "四台机器并排",
+    "sub": "一台从容三台过载",
+    "img": "render_assets/shot07.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:免费档额度官方不承诺": {
+    "layout": "auto",
+    "title": "打开就溢出的礼盒",
+    "sub": "免费额度",
+    "img": "render_assets/shot15.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:断连机制": {
+    "layout": "auto",
+    "title": "中途断开的连接",
+    "sub": "前功尽弃",
+    "img": "render_assets/shot16.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:中途杀掉": {
+    "layout": "auto",
+    "title": "Colab 官方 FAQ",
+    "sub": "配额与断连条款",
+    "img": "render_assets/colab_faq.png",
+    "src": "render_assets/colab_faq.png",
+    "tag": "实测④"
+  },
+  "kw:全网都在猜": {
+    "layout": "auto",
+    "title": "Hacker News",
+    "sub": "news.ycombinator.com",
+    "img": "render_assets/hn_thread.png",
+    "src": "render_assets/hn_thread.png",
+    "tag": "讨论现场"
+  },
+  "kw:全网都在算": {
+    "layout": "auto",
+    "title": "Hacker News",
+    "sub": "news.ycombinator.com",
+    "img": "render_assets/hn_thread.png",
+    "src": "render_assets/hn_thread.png",
+    "tag": "讨论现场"
+  },
+  "kw:现在全网在问": {
+    "layout": "auto",
+    "title": "Hacker News",
+    "sub": "news.ycombinator.com",
+    "img": "render_assets/hn_thread.png",
+    "src": "render_assets/hn_thread.png",
+    "tag": "讨论现场"
+  },
+  "kw:代数几何": {
+    "layout": "auto",
+    "title": "arXiv 代数几何最新预印本",
+    "sub": "arxiv.org/list/math.AG",
+    "img": "render_assets/arxiv.png",
+    "src": "render_assets/arxiv.png",
+    "tag": "领域背景"
+  },
+  "kw:正特征": {
+    "layout": "auto",
+    "title": "arXiv 代数几何最新预印本",
+    "sub": "arxiv.org/list/math.AG",
+    "img": "render_assets/arxiv.png",
+    "src": "render_assets/arxiv.png",
+    "tag": "领域背景"
+  },
+  "kw:奇点消解": {
+    "layout": "auto",
+    "title": "GitHub 相关仓库检索",
+    "sub": "singularity resolution · lean",
+    "img": "render_assets/gh_search.png",
+    "src": "render_assets/gh_search.png",
+    "tag": "检索现场"
+  },
+  "kw:六十年的难题": {
+    "layout": "auto",
+    "title": "悬了六十年的问题",
+    "sub": "正特征奇点消解",
+    "img": "render_assets/c13_sixty_years.png",
+    "src": "render_assets/c13_sixty_years.png",
+    "tag": "背景"
+  },
+  "kw:一百张H100": {
+    "layout": "auto",
+    "title": "为什么一百张 H100 也没用",
+    "sub": "第 2 步必须等第 1 步验完",
+    "img": "render_assets/c6_serial.png",
+    "src": "render_assets/c6_serial.png",
+    "tag": "机制图解"
+  },
+  "kw:H100": {
+    "layout": "auto",
+    "title": "NVIDIA H100 规格页",
+    "sub": "nvidia.com",
+    "img": "render_assets/nvidia_spec.png",
+    "src": "render_assets/nvidia_spec.png",
+    "tag": "硬件对照"
+  },
+  "kw:显卡就是闲置": {
+    "layout": "auto",
+    "title": "为什么一百张 H100 也没用",
+    "sub": "第 2 步必须等第 1 步验完",
+    "img": "render_assets/c6_serial.png",
+    "src": "render_assets/c6_serial.png",
+    "tag": "机制图解"
+  },
+  "kw:并行度上不去": {
+    "layout": "auto",
+    "title": "为什么一百张 H100 也没用",
+    "sub": "第 2 步必须等第 1 步验完",
+    "img": "render_assets/c6_serial.png",
+    "src": "render_assets/c6_serial.png",
+    "tag": "机制图解"
+  },
+  "kw:45万行Lean代码": {
+    "layout": "auto",
+    "title": "45 万行 vs 450 万行",
+    "sub": "十天，十倍",
+    "img": "render_assets/c5_scale.png",
+    "src": "render_assets/c5_scale.png",
+    "tag": "规模对比"
+  },
+  "kw:算力要十倍": {
+    "layout": "auto",
+    "title": "45 万行 vs 450 万行",
+    "sub": "十天，十倍",
+    "img": "render_assets/c5_scale.png",
+    "src": "render_assets/c5_scale.png",
+    "tag": "规模对比"
+  },
+  "kw:高度串行": {
+    "layout": "auto",
+    "title": "为什么一百张 H100 也没用",
+    "sub": "第 2 步必须等第 1 步验完",
+    "img": "render_assets/c6_serial.png",
+    "src": "render_assets/c6_serial.png",
+    "tag": "机制图解"
+  },
+  "kw:第二步要等第一步": {
+    "layout": "auto",
+    "title": "为什么一百张 H100 也没用",
+    "sub": "第 2 步必须等第 1 步验完",
+    "img": "render_assets/c6_serial.png",
+    "src": "render_assets/c6_serial.png",
+    "tag": "机制图解"
+  },
+  "kw:十四点六G": {
+    "layout": "auto",
+    "title": "T4 显存：宣传 vs 实测",
+    "sub": "16G 宣传 → 14.6G 可用",
+    "img": "render_assets/c1_t4_vram.png",
+    "src": "render_assets/c1_t4_vram.png",
+    "tag": "实测①"
+  },
+  "kw:不是宣传的十六G": {
+    "layout": "auto",
+    "title": "T4 显存：宣传 vs 实测",
+    "sub": "16G 宣传 → 14.6G 可用",
+    "img": "render_assets/c1_t4_vram.png",
+    "src": "render_assets/c1_t4_vram.png",
+    "tag": "实测①"
+  },
+  "kw:十四点三小时": {
+    "layout": "auto",
+    "title": "$30 额度能买多少小时",
+    "sub": "T4 50.8h / A100 14.3h / H100 7.6h",
+    "img": "render_assets/c2_modal_hours.png",
+    "src": "render_assets/c2_modal_hours.png",
+    "tag": "实测②"
+  },
+  "kw:四家免费算力，我全都跑过": {
+    "layout": "auto",
+    "title": "四台机器并排",
+    "sub": "一台从容三台过载",
+    "img": "render_assets/shot07.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:唯一现实的选择": {
+    "layout": "auto",
+    "title": "四家免费算力，对 Lean 编译的适用性",
+    "sub": "评分来自实测",
+    "img": "render_assets/c3_four_platforms.png",
+    "src": "render_assets/c3_four_platforms.png",
+    "tag": "横向对比"
+  },
+  "kw:三百八十八美元": {
+    "layout": "auto",
+    "title": "三个月的算力账",
+    "sub": "市场价 $388 vs 现金 $0",
+    "img": "render_assets/c4_cost.png",
+    "src": "render_assets/c4_cost.png",
+    "tag": "算账"
+  },
+  "kw:现金支出，零": {
+    "layout": "auto",
+    "title": "三个月的算力账",
+    "sub": "市场价 $388 vs 现金 $0",
+    "img": "render_assets/c4_cost.png",
+    "src": "render_assets/c4_cost.png",
+    "tag": "算账"
+  },
+  "kw:两天前": {
+    "layout": "auto",
+    "title": "三天之内，两件事",
+    "sub": "12月4日 OpenAI → 12月6日匿名者",
+    "img": "render_assets/c7_timeline.png",
+    "src": "render_assets/c7_timeline.png",
+    "tag": "时间线"
+  },
+  "kw:12月6号": {
+    "layout": "auto",
+    "title": "三天之内，两件事",
+    "sub": "12月4日 OpenAI → 12月6日匿名者",
+    "img": "render_assets/c7_timeline.png",
+    "src": "render_assets/c7_timeline.png",
+    "tag": "时间线"
+  },
+  "kw:编译了好几天": {
+    "layout": "auto",
+    "title": "「编译好几天」是多少小时",
+    "sub": "按 24 小时连续编译估算",
+    "img": "render_assets/c8_compile_days.png",
+    "src": "render_assets/c8_compile_days.png",
+    "tag": "编译成本"
+  },
+  "kw:编译几天": {
+    "layout": "auto",
+    "title": "「编译好几天」是多少小时",
+    "sub": "按 24 小时连续编译估算",
+    "img": "render_assets/c8_compile_days.png",
+    "src": "render_assets/c8_compile_days.png",
+    "tag": "编译成本"
+  },
+  "kw:而且它吃内存": {
+    "layout": "auto",
+    "title": "为什么吃内存，不吃显卡",
+    "sub": "每一步上下文都要留在内存",
+    "img": "render_assets/c9_memory.png",
+    "src": "render_assets/c9_memory.png",
+    "tag": "机制"
+  },
+  "kw:上下文都要在内存里": {
+    "layout": "auto",
+    "title": "为什么吃内存，不吃显卡",
+    "sub": "每一步上下文都要留在内存",
+    "img": "render_assets/c9_memory.png",
+    "src": "render_assets/c9_memory.png",
+    "tag": "机制"
+  },
+  "kw:却按GPU计价": {
+    "layout": "auto",
+    "title": "同样一小时，三种卡差多少",
+    "sub": "按 Modal 公开价",
+    "img": "render_assets/c10_gpu_price.png",
+    "src": "render_assets/c10_gpu_price.png",
+    "tag": "成本结构"
+  },
+  "kw:排队实测三十三分钟": {
+    "layout": "auto",
+    "title": "Kaggle 名义 30 小时，实际到手多少",
+    "sub": "排队 33 分钟（单次实测）",
+    "img": "render_assets/c11_queue.png",
+    "src": "render_assets/c11_queue.png",
+    "tag": "实测①"
+  },
+  "kw:听起来最多": {
+    "layout": "auto",
+    "title": "闲置的 GPU 卡",
+    "sub": "买了用不上的东西",
+    "img": "render_assets/shot14.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:唯一敢让它跑三天": {
+    "layout": "auto",
+    "title": "最关键的一问：能不能连跑三天",
+    "sub": "中途被踢就前功尽弃",
+    "img": "render_assets/c12_canrun3days.png",
+    "src": "render_assets/c12_canrun3days.png",
+    "tag": "决策依据"
+  },
+  "kw:连跑三天": {
+    "layout": "auto",
+    "title": "最关键的一问：能不能连跑三天",
+    "sub": "中途被踢就前功尽弃",
+    "img": "render_assets/c12_canrun3days.png",
+    "src": "render_assets/c12_canrun3days.png",
+    "tag": "决策依据"
+  },
+  "kw:长时间编译会被中途杀掉": {
+    "layout": "auto",
+    "title": "最关键的一问：能不能连跑三天",
+    "sub": "中途被踢就前功尽弃",
+    "img": "render_assets/c12_canrun3days.png",
+    "src": "render_assets/c12_canrun3days.png",
+    "tag": "决策依据"
+  },
+  "kw:悬了整整六十年": {
+    "layout": "auto",
+    "title": "悬了六十年的问题",
+    "sub": "正特征奇点消解",
+    "img": "render_assets/c13_sixty_years.png",
+    "src": "render_assets/c13_sixty_years.png",
+    "tag": "背景"
+  },
+  "kw:三个月在这四家上跑的东西": {
+    "layout": "auto",
+    "title": "这三个月我在四家上跑了什么",
+    "sub": "按时长占比",
+    "img": "render_assets/c14_myusage.png",
+    "src": "render_assets/c14_myusage.png",
+    "tag": "自证"
+  },
+  "kw:我全都跑过": {
+    "layout": "auto",
+    "title": "这三个月我在四家上跑了什么",
+    "sub": "按时长占比",
+    "img": "render_assets/c14_myusage.png",
+    "src": "render_assets/c14_myusage.png",
+    "tag": "自证"
+  },
+  "kw:验证反而成了新瓶颈": {
+    "layout": "auto",
+    "title": "瓶颈正在转移",
+    "sub": "【示意】想证明 vs 能读完证明",
+    "img": "render_assets/c15_verification.png",
+    "src": "render_assets/c15_verification.png",
+    "tag": "趋势判断"
+  },
+  "kw:验证成本被推高了": {
+    "layout": "auto",
+    "title": "瓶颈正在转移",
+    "sub": "【示意】想证明 vs 能读完证明",
+    "img": "render_assets/c15_verification.png",
+    "src": "render_assets/c15_verification.png",
+    "tag": "趋势判断"
+  },
+  "kw:没人读得完证明": {
+    "layout": "auto",
+    "title": "瓶颈正在转移",
+    "sub": "【示意】想证明 vs 能读完证明",
+    "img": "render_assets/c15_verification.png",
+    "src": "render_assets/c15_verification.png",
+    "tag": "趋势判断"
+  },
+  "kw:正确的分配是这样": {
+    "layout": "auto",
+    "title": "四家免费算力逐项对比",
+    "sub": "内存·连跑·计价·排队·现金",
+    "img": "render_assets/c16_four_asks.png",
+    "src": "render_assets/c16_four_asks.png",
+    "tag": "横向对比"
+  },
+  "kw:长任务、要内存": {
+    "layout": "auto",
+    "title": "四家免费算力逐项对比",
+    "sub": "内存·连跑·计价·排队·现金",
+    "img": "render_assets/c16_four_asks.png",
+    "src": "render_assets/c16_four_asks.png",
+    "tag": "横向对比"
+  },
+  "kw:短任务、要显卡": {
+    "layout": "auto",
+    "title": "四家免费算力逐项对比",
+    "sub": "内存·连跑·计价·排队·现金",
+    "img": "render_assets/c16_four_asks.png",
+    "src": "render_assets/c16_four_asks.png",
+    "tag": "横向对比"
+  },
+  "kw:批量跑、能容忍中断": {
+    "layout": "auto",
+    "title": "四家免费算力逐项对比",
+    "sub": "内存·连跑·计价·排队·现金",
+    "img": "render_assets/c16_four_asks.png",
+    "src": "render_assets/c16_four_asks.png",
+    "tag": "横向对比"
+  },
+  "kw:临时验证走Colab": {
+    "layout": "auto",
+    "title": "四家免费算力逐项对比",
+    "sub": "内存·连跑·计价·排队·现金",
+    "img": "render_assets/c16_four_asks.png",
+    "src": "render_assets/c16_four_asks.png",
+    "tag": "横向对比"
+  },
+  "kw:450万是45万的十倍": {
+    "layout": "auto",
+    "title": "45 万行 vs 450 万行",
+    "sub": "十天，十倍",
+    "img": "render_assets/c5_scale.png",
+    "src": "render_assets/c5_scale.png",
+    "tag": "规模对比"
+  },
+  "kw:先说为什么所有人都会猜错": {
+    "layout": "auto",
+    "title": "45 万行 vs 450 万行",
+    "sub": "十天，十倍",
+    "img": "render_assets/c5_scale.png",
+    "src": "render_assets/c5_scale.png",
+    "tag": "规模对比"
+  },
+  "kw:现在是先掉下来四百五十万行": {
+    "layout": "auto",
+    "title": "一屋子书 vs 一个读者",
+    "sub": "产出与验证的失衡",
+    "img": "render_assets/shot08.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:这个推理错在一个地方": {
+    "layout": "auto",
+    "title": "为什么一百张 H100 也没用",
+    "sub": "第 2 步必须等第 1 步验完",
+    "img": "render_assets/c6_serial.png",
+    "src": "render_assets/c6_serial.png",
+    "tag": "机制图解"
+  },
+  "kw:它默认代码量就等于显卡负载": {
+    "layout": "auto",
+    "title": "为什么一百张 H100 也没用",
+    "sub": "第 2 步必须等第 1 步验完",
+    "img": "render_assets/c6_serial.png",
+    "src": "render_assets/c6_serial.png",
+    "tag": "机制图解"
+  },
+  "kw:这就有意思了": {
+    "layout": "auto",
+    "title": "为什么一百张 H100 也没用",
+    "sub": "第 2 步必须等第 1 步验完",
+    "img": "render_assets/c6_serial.png",
+    "src": "render_assets/c6_serial.png",
+    "tag": "机制图解"
+  },
+  "kw:但这里面有相当一部分": {
+    "layout": "auto",
+    "title": "三个月的算力账",
+    "sub": "市场价 $388 vs 现金 $0",
+    "img": "render_assets/c4_cost.png",
+    "src": "render_assets/c4_cost.png",
+    "tag": "算账"
+  },
+  "kw:是我一开始也选错了机器类型": {
+    "layout": "auto",
+    "title": "三个月的算力账",
+    "sub": "市场价 $388 vs 现金 $0",
+    "img": "render_assets/c4_cost.png",
+    "src": "render_assets/c4_cost.png",
+    "tag": "算账"
+  },
+  "kw:CPU八核三十二G，长期不计时": {
+    "layout": "auto",
+    "title": "最关键的一问：能不能连跑三天",
+    "sub": "中途被踢就前功尽弃",
+    "img": "render_assets/c12_canrun3days.png",
+    "src": "render_assets/c12_canrun3days.png",
+    "tag": "决策依据"
+  },
+  "kw:回到这件事本身": {
+    "layout": "auto",
+    "title": "悬了六十年的问题",
+    "sub": "正特征奇点消解",
+    "img": "render_assets/c13_sixty_years.png",
+    "src": "render_assets/c13_sixty_years.png",
+    "tag": "背景"
+  },
+  "kw:而这块我刚好有实测数据": {
+    "layout": "auto",
+    "title": "这三个月我在四家上跑了什么",
+    "sub": "按时长占比",
+    "img": "render_assets/c14_myusage.png",
+    "src": "render_assets/c14_myusage.png",
+    "tag": "自证"
+  },
+  "kw:这件事最重要的不是AI又赢了": {
+    "layout": "auto",
+    "title": "瓶颈正在转移",
+    "sub": "【示意】想证明 vs 能读完证明",
+    "img": "render_assets/c15_verification.png",
+    "src": "render_assets/c15_verification.png",
+    "tag": "趋势判断"
+  },
+  "kw:下一期": {
+    "layout": "auto",
+    "title": "四家免费算力逐项对比",
+    "sub": "内存·连跑·计价·排队·现金",
+    "img": "render_assets/c16_four_asks.png",
+    "src": "render_assets/c16_four_asks.png",
+    "tag": "横向对比"
+  },
+  "kw:下期我做": {
+    "layout": "auto",
+    "title": "四家免费算力逐项对比",
+    "sub": "内存·连跑·计价·排队·现金",
+    "img": "render_assets/c16_four_asks.png",
+    "src": "render_assets/c16_four_asks.png",
+    "tag": "横向对比"
+  },
+  "kw:接下来一到两周": {
+    "layout": "auto",
+    "title": "三天之内，两件事",
+    "sub": "12月4日 OpenAI → 12月6日匿名者",
+    "img": "render_assets/c7_timeline.png",
+    "src": "render_assets/c7_timeline.png",
+    "tag": "时间线"
+  },
+  "kw:我的预测是": {
+    "layout": "auto",
+    "title": "三天之内，两件事",
+    "sub": "12月4日 OpenAI → 12月6日匿名者",
+    "img": "render_assets/c7_timeline.png",
+    "src": "render_assets/c7_timeline.png",
+    "tag": "时间线"
+  },
+  "kw:显卡一张都用不上": {
+    "layout": "auto",
+    "title": "给自行车装飞机引擎",
+    "sub": "任务类型错配的比喻",
+    "img": "render_assets/shot01.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:这活儿根本不吃显卡": {
+    "layout": "auto",
+    "title": "给自行车装飞机引擎",
+    "sub": "任务类型错配的比喻",
+    "img": "render_assets/shot01.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:450万行代码，全网都在猜": {
+    "layout": "auto",
+    "title": "450 万行代码堆成的塔",
+    "sub": "人类读不完的量",
+    "img": "render_assets/shot02.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:人类读不完的代码量": {
+    "layout": "auto",
+    "title": "450 万行代码堆成的塔",
+    "sub": "人类读不完的量",
+    "img": "render_assets/shot02.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:一名匿名者声称": {
+    "layout": "auto",
+    "title": "匿名者递出的包裹",
+    "sub": "两位教授代发",
+    "img": "render_assets/shot03.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:两个人把8个压缩包": {
+    "layout": "auto",
+    "title": "匿名者递出的包裹",
+    "sub": "两位教授代发",
+    "img": "render_assets/shot03.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:这个方向悬了整整六十年": {
+    "layout": "auto",
+    "title": "悬了六十年的时钟",
+    "sub": "正特征奇点消解",
+    "img": "render_assets/shot04.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:这个过程有个特点：高度串行": {
+    "layout": "auto",
+    "title": "只有一条线的队列",
+    "sub": "并行度上不去",
+    "img": "render_assets/shot05.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:还是那一条线往下走": {
+    "layout": "auto",
+    "title": "只有一条线的队列",
+    "sub": "并行度上不去",
+    "img": "render_assets/shot05.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:这件事的真正答案，不在显卡上": {
+    "layout": "auto",
+    "title": "漏斗到一根线",
+    "sub": "海量输入只过一丝",
+    "img": "render_assets/shot06.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:第一家，Kaggle": {
+    "layout": "auto",
+    "title": "四台机器并排",
+    "sub": "一台从容三台过载",
+    "img": "render_assets/shot07.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:第二家，Modal": {
+    "layout": "auto",
+    "title": "四台机器并排",
+    "sub": "一台从容三台过载",
+    "img": "render_assets/shot07.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:第三家，魔搭": {
+    "layout": "auto",
+    "title": "四台机器并排",
+    "sub": "一台从容三台过载",
+    "img": "render_assets/shot07.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:第一，AI已经能产出": {
+    "layout": "auto",
+    "title": "一屋子书 vs 一个读者",
+    "sub": "产出与验证的失衡",
+    "img": "render_assets/shot08.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:不敢担保那些PDF没写错": {
+    "layout": "auto",
+    "title": "被放大镜审视的文件",
+    "sub": "不敢担保没写错",
+    "img": "render_assets/shot09.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:离真正盖章还远": {
+    "layout": "auto",
+    "title": "被放大镜审视的文件",
+    "sub": "不敢担保没写错",
+    "img": "render_assets/shot09.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:算笔账": {
+    "layout": "auto",
+    "title": "螺旋上升的账单",
+    "sub": "底部是零",
+    "img": "render_assets/shot10.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:合计约三百八十八美元": {
+    "layout": "auto",
+    "title": "螺旋上升的账单",
+    "sub": "底部是零",
+    "img": "render_assets/shot10.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:是让大模型在编译那几天": {
+    "layout": "auto",
+    "title": "机器把代码翻译成数学",
+    "sub": "大模型读代码",
+    "img": "render_assets/shot11.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:讲解PDF都是大模型读代码": {
+    "layout": "auto",
+    "title": "机器把代码翻译成数学",
+    "sub": "大模型读代码",
+    "img": "render_assets/shot11.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:算力不再是门槛，理解才是": {
+    "layout": "auto",
+    "title": "数学家面对读不完的墙",
+    "sub": "理解成了新门槛",
+    "img": "render_assets/shot12.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:两位教授把话说得很清楚": {
+    "layout": "auto",
+    "title": "数学家面对读不完的墙",
+    "sub": "理解成了新门槛",
+    "img": "render_assets/shot12.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:加一个能持续校验的循环": {
+    "layout": "auto",
+    "title": "自我校验的闭环",
+    "sub": "需要能持续校验",
+    "img": "render_assets/shot13.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:需要的不是算力，是时间": {
+    "layout": "auto",
+    "title": "自我校验的闭环",
+    "sub": "需要能持续校验",
+    "img": "render_assets/shot13.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:你给它一百张H100": {
+    "layout": "auto",
+    "title": "闲置的 GPU 卡",
+    "sub": "买了用不上的东西",
+    "img": "render_assets/shot14.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:官方说每周三十小时GPU": {
+    "layout": "auto",
+    "title": "打开就溢出的礼盒",
+    "sub": "免费额度",
+    "img": "render_assets/shot15.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:中途把你杀掉": {
+    "layout": "auto",
+    "title": "中途断开的连接",
+    "sub": "前功尽弃",
+    "img": "render_assets/shot16.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:从里程碑变成警示": {
+    "layout": "auto",
+    "title": "里程碑翻面成警示",
+    "sub": "从里程碑变成警示",
+    "img": "render_assets/shot17.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:会有团队尝试用Lean自己的检查器": {
+    "layout": "auto",
+    "title": "里程碑翻面成警示",
+    "sub": "从里程碑变成警示",
+    "img": "render_assets/shot17.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:你现在就能做的一步": {
+    "layout": "auto",
+    "title": "深夜开机的桌面",
+    "sub": "今晚就能做的一步",
+    "img": "render_assets/shot18.png",
+    "src": "",
+    "tag": "AI 概念图"
+  },
+  "kw:注册魔搭": {
+    "layout": "auto",
+    "title": "深夜开机的桌面",
+    "sub": "今晚就能做的一步",
+    "img": "render_assets/shot18.png",
+    "src": "",
+    "tag": "AI 概念图"
+  }
+}
