@@ -43,9 +43,23 @@ jobs:
           ffmpeg -version | head -1
           fc-list :lang=zh | head -3
 
+      - name: 解压素材
+        run: |
+          # ★[2026-12-08] 素材由 sync_assets_gha.py 打包推上来（render_assets.tar.gz）。
+          #   没有这一步，runner 上只有文字，渲染器会静默降级成「背景+文字」模板
+          #   —— v4/v5 就是这么出的（真实截图/图表/AI 图 0 张参与）。
+          if [ -f render_assets.tar.gz ]; then
+            tar -xzf render_assets.tar.gz
+            echo "素材解压: $(find render_assets -type f | wc -l) 个文件 / $(du -sh render_assets | cut -f1)"
+          else
+            echo "⚠️ 缺 render_assets.tar.gz，本轮将无素材渲染"
+          fi
+          test -f render_assets_gha.json && echo "清单: render_assets_gha.json" || echo "⚠️ 缺清单"
+
       - name: 渲染
         env:
           MV3_CLOUD: "1"
+          MV3_MANIFEST: "out/manifest.jsonl"
         run: |
           set -o pipefail
           mkdir -p out
