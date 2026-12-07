@@ -32,6 +32,9 @@ import hashlib
 import json
 import os
 import re
+import shutil          # ★[2026-12-08] 提到模块级：IndexTTS 批量合成分支里用了 shutil
+                        #   但只在别处函数内 import 过，作用域够不着 ⇒ 报 name 'shutil' is not defined
+                        #   ⇒ 整篇回退 edge-tts，白烧 208 秒 IndexTTS 合成时间。
 import subprocess
 import sys
 import time
@@ -48,6 +51,13 @@ except ImportError:
 
 import edge_tts
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+# ★[2026-12-08] 素材使用清单：渲完必须能证明「103 帧里有几张是真素材」。
+#   起因：v4/v5 因 render_gha_backend 丢弃 --assets 而静默降级成纯文字卡，
+#   日志只打 stdout、没落盘，人眼抽帧查不出来。MV3_MANIFEST 环境变量启用。
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from render_manifest import REC  # noqa: E402
+REC.arm()   # 读 MV3_MANIFEST；未设则静默不启用（不能让记录功能影响出片）
 
 # ★[2026-11-04] Windows 控制台默认 GBK，print 任何 emoji 都会 UnicodeEncodeError 崩掉整条渲染
 try:
@@ -2874,11 +2884,13 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                     continue
             s.setdefault("title", title)
             s.setdefault("sub", sub)
+            _used_img = s.get("img")          # manifest：本帧真实使用的素材
             news_slide.render(png, W, H, s, brand)
             if i == 0 and hook_badge:          # ★前 3 秒钩子标签（assets 路径）
                 _stamp_hook_badge(png, W, H, hook_badge)
             print(f"  🖼 {i + 1}/{len(slides_list)} 图文帧({s.get('layout') or 'auto'}) <- {os.path.basename(str(s.get('img') or '无图'))}")
         else:
+            _used_img = None                  # 纯文字卡，本帧无素材
             render_slide(png, W, H, label, title, sub, foot, brand, seed=i,
                          progress=(i + 1) / len(slides_list) if slide_mode == "chunk" else None,
                          badge=(hook_badge if i == 0 else None))
@@ -2898,6 +2910,11 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                 except Exception:                                # noqa: BLE001
                     pass
         pngs.append((png, st, en, _is_video))
+        # manifest：img 记的是**实际要打开的文件**，Recorder 会校验存在性+sha1，
+        # 路径失效/参数被丢弃时 img_ok=false，闸门立刻红。
+        _seg_s = locals().get("s")
+        REC.add(i, png, st, en, img=locals().get("_used_img"), is_video=_is_video,
+                layout=(_seg_s.get("layout") if isinstance(_seg_s, dict) else None))
     if _twists:
         print(f"🔁 段尾反转角标 {_twists} 处")
     print(f"🖼  背景 {len(pngs)} 张")
@@ -3242,6 +3259,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             json.dump(_meta, _f, ensure_ascii=False, indent=1)
         print(f"🧾 meta: {out}.meta.json  钩子={hook_kind} matched={hook_matched}")
         print(f"✅ 成片 {out}  {os.path.getsize(out)/1e6:.1f}MB  {dur:.0f}s")
+        REC.close()          # manifest 收尾：写 done 标记，闸门据此判断记录完整
         # ★2026-11-19 收尾清空临时目录（成片/ass/meta 已复制到 out 旁边，可安全清）
         #   加 --keep-tmp 或 MV3_KEEP_TMP=1 可保留排查。
         if not keep_tmp and not os.environ.get("MV3_KEEP_TMP"):
