@@ -966,5 +966,47 @@
     "img": "render_assets/shot18.png",
     "src": "",
     "tag": "AI 概念图"
+  },
+  "kw:RunPod|runpod|按小时租": {
+    "img": "render_assets/runpod_pricing.png",
+    "src": "render_assets/runpod_pricing.png",
+    "title": "RunPod 定价",
+    "sub": "按小时租 H100"
+  },
+  "kw:Vast.ai|vast|竞价租卡": {
+    "img": "render_assets/vastai_pricing.png",
+    "src": "render_assets/vastai_pricing.png",
+    "title": "Vast.ai 竞价",
+    "sub": "二手卡便宜"
+  },
+  "kw:arXiv|预印本|论文页": {
+    "img": "render_assets/arxiv_abs.png",
+    "src": "render_assets/arxiv_abs.png",
+    "title": "arXiv 作者页",
+    "sub": "论文可查"
+  },
+  "kw:Zulip|社区讨论|论坛": {
+    "img": "render_assets/lean_zulip.png",
+    "src": "render_assets/lean_zulip.png",
+    "title": "Lean Zulip",
+    "sub": "社区在讨论"
+  },
+  "kw:mathlib4|形式化数学库|Lean 仓库": {
+    "img": "render_assets/mathlib4.png",
+    "src": "render_assets/mathlib4.png",
+    "title": "mathlib4",
+    "sub": "代码仓库"
+  },
+  "kw:H100|80G|显存": {
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
+    "title": "H100 规格",
+    "sub": "80GB HBM"
+  },
+  "kw:TPU|v5e|谷歌张量": {
+    "img": "render_assets/tpu_v5_spec.png",
+    "src": "render_assets/tpu_v5_spec.png",
+    "title": "TPU v5e",
+    "sub": "谷歌自研芯片"
   }
 }
