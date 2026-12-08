@@ -2769,13 +2769,46 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             print(f"  🏷  卡片摘要：LLM 生成 {len(_llm_cards)}/{n} 条")
         else:
             print(f"  🏷  卡片摘要：LLM 不可用，退回规则提取")
-        for i, s in enumerate(segs):
-            _key = _llm_cards.get(s[3]) or card_key(s[3]) or f"{s[4]} {i+1}/{n}"
+        # ★★★[2026-12-08 用户反馈根因修复] 「图片太多、切换过快、每张信息太少」
+        #   旧逻辑是**一句一帧**：81 句 → 100 帧 → 平均 2.17s/帧，而用户最初的要求
+        #   是 40-50 张图、每张 3.6-4.5s。为追求「素材参与度 100%」把帧数堆上去，
+        #   结果观众连截图标题都没读完就切走了。
+        #   改法：按**累计时长**聚合，一帧至少 MV3_MIN_FRAME_SEC（默认 3.8s），
+        #   2-3 句合成一帧 ⇒ 60 帧左右、每帧 3.6-4.3s，回到用户要的节奏。
+        _minf = float(os.environ.get("MV3_MIN_FRAME_SEC", "3.8"))
+        _groups = []          # [(start, end, [texts], section)]
+        for s in segs:
+            # ★ 判据用「加进来这一句之后本帧总长」是否超上限，而不是只看跨度。
+            #   实测单句 ≈3.2s，旧写法 _minf*1.45=5.5 时 25 句只合并了 3 次（→22 帧），
+            #   等于没合并。上限取 _minf*1.35≈5.1s ⇒ 平均 2 句/帧，帧数砍半。
+            # ★ 实测单句 ≈3.2s，两句 6.4s。上限必须 >6.4s 才能真正两两成组，
+            #   否则「合并」形同虚设（v12b 实测 25 句→23 帧，只并了 2 次）。
+            #   取 _minf*1.75≈6.65s ⇒ 典型 2 句/帧。
+            if _groups and ((s[2] - _groups[-1][0]) <= _minf * 1.75):
+                _g = _groups[-1]
+                _g[1] = s[2]
+                _g[2].append(s[3])
+            else:
+                _groups.append([s[1], s[2], [s[3]], s[4]])
+        if _groups and len(_groups) > 1 and (_groups[-1][1] - _groups[-2][1]) < _minf * 0.55:
+            _last = _groups.pop()                 # 末尾太短的一片并进前一片，避免闪一帧
+            _groups[-1][1] = _last[1]
+            _groups[-1][2].extend(_last[2])
+        print(f"  🎞  分镜合并：{len(segs)} 句 → {len(_groups)} 帧"
+              f"（每帧≥{_minf}s，平均 {(segs[-1][2]-segs[0][1])/max(1,len(_groups)):.1f}s）")
+        segs_for_slides = _groups
+        for i, s in enumerate(segs_for_slides):
+            _txt = s[2][0] if s[2] else ""
+            _key = _llm_cards.get(_txt) or card_key(_txt) or f"{s[3]} {i+1}/{len(segs_for_slides)}"
             # ★[2026-12-08] 第 7 个元素 = 原句 s[3]。chunk 模式（实际在用的模式）之前
             #   只存了 LLM 改写后的 _key，关键词配图拿改写文本去匹配原始关键词 ⇒
             #   实测 100 个镜头 44 个配不上图、纯文字卡占 43.5%、14 张素材从未被用。
             #   chapter 分支早先已修，这里才是真正生效的那条路。
-            slides_list.append((f"{s[4]} {i+1}/{n}", _key, "", "", s[1], s[2], s[3]))
+            # 一帧对应一组句子：时间取组首.start~组尾.end，原句取组内最长的那句
+            # （最长句承载关键词最多，配图命中率最高，也最贴合这一帧的主题）
+            _best_txt = max(s[2], key=len) if s[2] else ""
+            slides_list.append((f"{s[3]} {i+1}/{len(segs_for_slides)}", _key, "", "",
+                                s[0], s[1], _best_txt))
     pngs = []
     _vid_used: dict = {}      # ★[2026-12-05] 记录哪些 spec 的动画已经播过（chunk 续段用末帧）
     _twists = 0
@@ -2805,10 +2838,17 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         if _p in _seen_pool or not os.path.exists(_p):
             continue
         _seen_pool.add(_p)
-        _src = str(_v.get("src") or _p)
+        # ★★★[2026-12-08] 类别必须看 **img 路径**，不能看 src。
+        #   src 是画在画面上的「来源说明」（arxiv.org / Princeton IAS），
+        #   早先为修「画面泄漏文件路径」把 src 从路径改成了标签 ⇒ 靠 src 判类别时
+        #   55 张图全变成「其他」：兜底配额失效、同类均衡跨类乱换
+        #   （实测把 lean 代码仓库截图换成成本图表）。img 路径里的
+        #   shots_/charts_/aiimg_ 特征词一直都在，用它判断才稳。
+        _src = str(_p)
         _c = ("真实截图" if "shots_" in _src else
-              "数据图表" if "charts_" in _src else
-              "AI概念图" if "aiimg_" in _src else "其他")
+              "数据图表" if ("charts_" in _src) else
+              "AI概念图" if ("aiimg_" in _src or os.path.basename(_src).startswith("shot")) else
+              "其他")
         _pool_cat[_p] = _c
         _fallback_pool.append((_c, _p, _v))
     _fallback_pool.sort(key=lambda t: (_cat_rank.get(t[0], 9), os.path.basename(t[1])))
@@ -2816,6 +2856,12 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         print(f"  [pool] 兜底素材池 {len(_fallback_pool)} 张"
               f"（截图 {sum(1 for t in _fallback_pool if t[0]=='真实截图')} 张）", flush=True)
     for i, _sl in enumerate(slides_list):
+        # ★★★[2026-12-08] 每轮必须显式重置。原来靠 REC.add 里 locals().get("_used_img")
+        #   兜底，一旦某帧走了不带赋值的分支（视频段 continue / 分支改写），就会
+        #   串到上一帧的值或 None ⇒ 实测 manifest 15 帧全记成「纯文字卡」，
+        #   而日志明明打印了「🖼 N/M 图文帧 <- xxx.png」。日志对、manifest 错，
+        #   等于闸门数据全废。显式重置 + 直接传变量，不猜。
+        _used_img = None
         label, title, sub, foot, st, en = _sl[:6]
         _raw_line = _sl[6] if len(_sl) > 6 else ""     # 原句，仅供关键词匹配
         png = os.path.join(tmpdir, f"slide{i:03d}.png")
@@ -2934,6 +2980,19 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         if spec:
             import news_slide
             s = dict(spec)
+        # ★[2026-12-08] src 是画在画面上的「来源说明」，绝不能是本地文件路径。
+        #   数据层已修（assets 的 src 改成 arxiv.org 之类），这里再兜一道：
+        #   一旦上游漏修，宁可这一帧不显示来源，也不能让观众看到
+        #   /opt/data/content_out/shots_450w_v2/xxx.png 这种东西。
+        _s0 = str(s.get("src") or "")
+        if _s0.startswith("/") or _s0.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) or "/opt/data" in _s0:
+            s.pop("src", None)
+        # ↓↓↓ ★★★[2026-12-08 缩进修复] 以下代码必须与上面的 if **同级**。
+        #   上一版插 s.pop("src") 时把整段「视频段处理 + 渲染图文帧」误缩进进了 if 体内
+        #   ⇒ src 已改成 arxiv.org 这类标签后条件永远不成立 ⇒ render() 一次都没执行
+        #   ⇒ manifest 15 帧全记「纯文字卡」、成片全是背景加文字。
+        #   症状极具欺骗性：匹配日志正常、背景张数正常、不报任何错。
+        if True:
             # ★2026-11-10：支持视频段（数字滚动动画 / 网页录屏）。
             #   有 video 字段就直接用该视频当背景，不再渲染静态 png。
             _vid = s.get("video")
@@ -3004,7 +3063,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         # manifest：img 记的是**实际要打开的文件**，Recorder 会校验存在性+sha1，
         # 路径失效/参数被丢弃时 img_ok=false，闸门立刻红。
         _seg_s = locals().get("s")
-        REC.add(i, png, st, en, img=locals().get("_used_img"), is_video=_is_video,
+        REC.add(i, png, st, en, img=_used_img, is_video=_is_video,
                 layout=(_seg_s.get("layout") if isinstance(_seg_s, dict) else None))
     if _twists:
         print(f"🔁 段尾反转角标 {_twists} 处")
@@ -3207,29 +3266,6 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         ass = os.path.join(tmpdir, "subs.ass")
         _wmap = load_word_timings()
         print(f"  🎤 逐词时间戳: {len(_wmap)} 句可用")
-        # ★[2026-12-08] 字幕审查放在「ASS 生成之后、烧录之前」——这是唯一零成本的修复窗口：
-        #   字幕被 libass 烧进画面后改不动，成片阶段发现问题只能重渲全部 100 个分片（20 分钟）；
-        #   而 ASS 阶段改文本/时间轴/边距不用重渲任何一帧。
-        #   查：时间轴重叠、空字幕、字数溢出、边距过小、末条越界、字体不可用。
-        #   MV3_AUDIT_SUBS=0 可跳过；MV3_AUDIT_SUBS=strict 时硬问题直接中止。
-        if os.environ.get("MV3_AUDIT_SUBS", "1") != "0":
-            try:
-                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-                import audit_subs
-                _argv_bak = sys.argv
-                # 字体目录取实际使用字体的所在目录（FONT 是绝对路径）。
-                # ★ 别硬写 /opt/data/fonts：Windows 兜底机上字体在共享盘，
-                #   写死会让「字体可用」检查误报缺字。
-                _fontdir = os.path.dirname(FONT) if FONT and os.path.exists(FONT) else "/opt/data/fonts"
-                sys.argv = ["audit_subs", ass, "--size", f"{W}x{H}",
-                            "--font-dir", _fontdir]
-                _rc = audit_subs.main()
-                sys.argv = _argv_bak
-                if _rc == 1 and os.environ.get("MV3_AUDIT_SUBS") == "strict":
-                    print("❌ 字幕审查未过（strict）⇒ 中止，避免烧录出废片")
-                    return False
-            except Exception as _se:                            # noqa: BLE001
-                print(f"  ⚠️ 字幕审查异常（不影响出片）：{str(_se)[:120]}")
         # ★[2026-11-12 归一化兜底] 别再猜「分片到底含不含那 0.3s 缓冲」了：
         #   实测两个方向都错过 —— 游标 +0.3 时字幕超视频 5.13s，去掉后又短 4.46s
         #   （段数从 18 变 22，误差随之变号，说明逐个推算本身不可靠）。
@@ -3249,6 +3285,34 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         if _n_before > _n_after:
             print(f"  🔇 字幕去重：{_n_before - _n_after} 句与卡片标题重复，已隐藏")
         write_ass([(s[1], s[2], s[3]) for s in segs], ass, W, H, words_map=_wmap)
+        # ★★★[2026-12-08 位置修正] 字幕审查必须在 write_ass **之后**。
+        #   上一版插在了 ass 变量定义之后（3246），而 write_ass 在 3288 ——
+        #   审查跑的时候文件还不存在，直接报「❌ ASS 不存在」，等于白检查。
+        #   这是典型的「检查器本身失效但看起来像在跑」：日志有输出、无异常、结果无效。
+        #   放在这里：ASS 已落盘 → 能查时间轴/字数/边距/字体，且仍早于烧录（零成本修复窗口）。
+        if os.environ.get("MV3_AUDIT_SUBS", "1") != "0":
+            try:
+                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                import audit_subs
+                # ★★★[2026-12-08] 先自动修叠字，再审查。
+                #   语速提到 1.9 倍后句子变短、字幕窗口收窄，实测冒出 3-5 处真叠字
+                #   （两条字幕在画面同一位置叠着显示，很难看）。
+                #   修法：前一条结束时间提前到后一条开始前 0.05s；
+                #   若前一条因此不足 0.5s（只闪一下），说明这两句本该是一条 ⇒ 文本合并。
+                #   只在**真叠字**（>0.35s 过渡容差）时动手，正常过渡不碰。
+                _fx, _mg = audit_subs.auto_fix_overlaps(ass, W, H)
+                if _fx or _mg:
+                    print(f"  🔧 字幕叠字自动修复：截短 {_fx} 处、合并 {_mg} 处")
+                _argv_bak = sys.argv
+                _fontdir = os.path.dirname(FONT) if FONT and os.path.exists(FONT) else "/opt/data/fonts"
+                sys.argv = ["audit_subs", ass, "--size", f"{W}x{H}", "--font-dir", _fontdir]
+                _rc = audit_subs.main()
+                sys.argv = _argv_bak
+                if _rc == 1 and os.environ.get("MV3_AUDIT_SUBS") == "strict":
+                    print("❌ 字幕审查未过（strict）⇒ 中止，避免烧录出废片")
+                    return False
+            except Exception as _se:                            # noqa: BLE001
+                print(f"  ⚠️ 字幕审查异常（不影响出片）：{str(_se)[:120]}")
         # 底部进度条（libass 动画，跨 ffmpeg 版本稳定），时长取合并后视频真实长度
         append_progress_bar(ass, W, H, _vdur)
         # ★2026-11-10：把 ass 复制到成片旁边。混音脚本（mix_bgm.py）要从它里面
