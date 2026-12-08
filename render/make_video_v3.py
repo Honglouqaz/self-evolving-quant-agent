@@ -2792,6 +2792,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
     _asset_use = {}          # 素材路径 -> 已使用次数
     _cat_dur = {}            # 类别 -> 已占用时长（兜底按配额补缺口用）
     _pool_cat = {}           # 素材路径 -> 类别（避免每次都从路径重算）
+    _sha_cat = {}            # 素材 sha -> 类别（GHA 上路径被压平，靠 sha 兜底）
     _cat_rank = {"真实截图": 0, "数据图表": 1, "AI概念图": 2}
     _fallback_pool = []
     _seen_pool = set()          # ★ 必须按 img 去重：assets 是「关键词→素材」映射，
@@ -2908,6 +2909,24 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                       f" 词长={_blen}", flush=True)
         _is_video = False
         if spec and spec.get("img"):
+            # ★[2026-12-08] 命中图之后再做一次「同类均衡」。
+            #   原因：手工给某句话指定某张图，必然导致热门图被反复挂（实测 h100_spec 挂了
+            #   10 个关键词、c16_four_asks 被 6 个镜头连用 16.2s，观众一眼看出在凑数）。
+            #   但「这句话配哪张图」在同类里其实是可替换的 —— 讲显存的句子配 H100 规格页
+            #   或 TPU 规格页都成立。所以：保持类别语义不变，只在同类里选用得最少的那张。
+            #   效果：复用次数自然摊到 ≈ 命中帧数 / 该类张数，不用手工调 142 条。
+            _cur_cat = _pool_cat.get(str(spec["img"]), "")
+            if _cur_cat and os.environ.get("MV3_BALANCE", "1") != "0":
+                _same = [_t for _t in _fallback_pool if _t[0] == _cur_cat]
+                if len(_same) > 1:
+                    _best_t = min(_same, key=lambda _t: (_asset_use.get(_t[1], 0),
+                                                         os.path.basename(_t[1])))
+                    if _asset_use.get(_best_t[1], 0) < _asset_use.get(str(spec["img"]), 0):
+                        if os.environ.get("MV3_DEBUG_MATCH"):
+                            print(f"  [balance] i={i} {os.path.basename(str(spec.get('img')))}"
+                                  f"→{os.path.basename(_best_t[1])}（同类均衡）", flush=True)
+                        spec = dict(spec)
+                        spec["img"] = _best_t[1]
             _asset_use[str(spec["img"])] = _asset_use.get(str(spec["img"]), 0) + 1
             _pc = _pool_cat.get(str(spec["img"]), "")
             if _pc:
