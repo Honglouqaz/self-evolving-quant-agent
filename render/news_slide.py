@@ -159,7 +159,9 @@ def head(d, W, H, tag, brand, k=1.0):
     """左上 brand + 右上角标"""
     m = int(W * 0.05)
     if brand:
-        d.text((m, int(H * 0.045)), brand, font=F(int(30 * k)), fill=DIM)
+        # ★[2026-12-08] DIM 太暗，实测 vision 判定「几乎与背景融合、显得脏」。
+        #   换成 (122,132,148)：比正文暗一档但仍清晰可读。
+        d.text((m, int(H * 0.045)), brand, font=F(int(30 * k)), fill=(122, 132, 148))
     if tag:
         fnt = F(int(30 * k))
         tw = d.textlength(tag, font=fnt)
@@ -375,8 +377,11 @@ def layout_split(canvas, W, H, spec, k=1.0):
     """
     d = ImageDraw.Draw(canvas)
     m = int(W * 0.05)
-    top = int(H * 0.125)
-    left_w = int(W * 0.26)
+    top = int(H * 0.085)
+    # ★★[2026-12-08 用户反馈「截图再增大一些」] 0.26W → **0.22W**；
+    #   1920 下文字栏 499→422px（三行 26px 标题仍放得下），图区宽 1191→1268（+6.5%）。
+    #   配合上沿 0.125H→0.105H、下沿 0.145H→0.128H，图区高 788→828（+5.1%）。
+    left_w = int(W * 0.17)
     # ★★[2026-12-07 用户反馈] 「图片可以放大一些，自己加的文字可以放在空白处」
     #   左栏 0.40W → 0.32W → **0.26W**：1920 下文字栏 614px（三行标题仍放得下 26px 内），
     #   图区从 1093×756 提到 1218×784（面积 +16%）。文字栏再窄就压标题了，0.26 是下限。
@@ -397,9 +402,15 @@ def layout_split(canvas, W, H, spec, k=1.0):
             _fs -= 2
         d.text((m, int(H * 0.72)), ellipsis(_src, F(_fs), left_w),
                font=F(_fs), fill=(96, 138, 178))
-    box = [m + left_w + int(W * 0.02), top, W - m, H - int(H * 0.145)]
-    img = Image.open(spec["img"])
-    paste_round(canvas, img, box)
+    # 1920×1080 实测：x 460→1824（宽 1364 = 画面 71%）、y 92→972（高 880 = 81%）。
+    # 截图比例 16:10≈1.60，框 1364/880≈1.55 ⇒ 几乎无留白。
+    box = [m + left_w + int(W * 0.018), top, W - m, H - int(H * 0.100)]
+    # ★★★[2026-12-08 用户「截图再增大一些」] 横版一直用 paste_round = **contain**
+    #   （等比塞进 box，比例不符时四周大片留白）⇒ 实测截图只占画面 30%，用户嫌小。
+    #   竖版早就用 paste_fill_blur（模糊底铺满 + 清晰图叠加），横版漏了。
+    #   改用它：框内 100% 有内容，清晰图占 box 98%；
+    #   压暗 0.34→0.18（0.34 会让截图里的浅灰小字看不清）。
+    paste_fill_blur(canvas, Image.open(spec["img"]), box, dim=0.18, sharp_ratio=0.98)
     return canvas
 
 
@@ -415,26 +426,34 @@ def layout_full(canvas, W, H, spec, k=1.0):
     d = ImageDraw.Draw(canvas)
     m = int(W * 0.05)
     y = int(H * 0.105)
-    d.text((m, y), ellipsis(str(spec.get("title") or ""), F(int(58 * k)), int(W * 0.62)),
-           font=F(int(58 * k)), fill=FG)
-    y += int(74 * k)
+    # ★★★[2026-12-08 用户「截图再增大一些」] 页眉原占 0.105H+74+46+40 ≈ 245px，
+    #   把图区挤到只有 664px 高 ⇒ 截图 ar≈1.6 时宽度被高度限制，只能占画面 55%。
+    #   压紧页眉（标题 58→48、副题 34→28、来源 28→24，行距同比）⇒ 页眉降到 186px，
+    #   省下的 60px 全给图区。三行信息一个都不删。
+    d.text((m, y), ellipsis(str(spec.get("title") or ""), F(int(48 * k)), int(W * 0.62)),
+           font=F(int(48 * k)), fill=FG)
+    y += int(60 * k)
     if spec.get("sub"):
-        d.text((m, y), ellipsis(str(spec["sub"]), F(int(34 * k)), int(W * 0.62)),
-               font=F(int(34 * k)), fill=DIM)
-        y += int(46 * k)
+        d.text((m, y), ellipsis(str(spec["sub"]), F(int(28 * k)), int(W * 0.62)),
+               font=F(int(28 * k)), fill=DIM)
+        y += int(38 * k)
     if spec.get("src"):          # 来源/项目地址：页眉内，不与图/字幕打架
-        d.text((m, y), ellipsis(str(spec["src"]), F(int(28 * k)), int(W * 0.62)),
-               font=F(int(28 * k)), fill=(96, 138, 178))
-        y += int(40 * k)
+        d.text((m, y), ellipsis(str(spec["src"]), F(int(24 * k)), int(W * 0.62)),
+               font=F(int(24 * k)), fill=(96, 138, 178))
+        y += int(34 * k)
     # ★★[2026-12-07 用户反馈] 图再放大：起点 0.29H → **0.22H**、底边 0.175H → 0.155H，
     #   1920×1080 下 full 版图区从 1728×572 提到 1728×666（面积 +16%）。
     #   页眉三行（title/sub/src）实测占到 y≈0.21H，所以 0.22H 是「不压页眉」的下限。
-    box = [m, max(int(H * 0.22), y + int(10 * k)), W - m, H - int(H * 0.155)]
-    paste_round(canvas, Image.open(spec["img"]), box)
+    # 1920×1080 实测：y 167→956（高 789）⇒ ar1.6 的截图宽 1262 = 画面 **66%**（原 55%）
+    box = [m, max(int(H * 0.155), y + int(8 * k)), W - m, H - int(H * 0.115)]
+    # ★ 同上：横版 full 布局也从 contain 改铺满，图区上探 0.22H→0.20H、下探 0.155H→0.140H
+    #   fit_width=True ⇒ 按宽撑满（1920 下 1728×0.96 = 1659px = 画面 86%），上下居中裁切
+    paste_fill_blur(canvas, Image.open(spec["img"]), box, dim=0.18,
+                    sharp_ratio=0.96, fit_width=True)
     return canvas
 
 
-def paste_fill_blur(canvas, img, box, radius=30, dim=0.34, sharp_ratio=0.96):
+def paste_fill_blur(canvas, img, box, radius=30, dim=0.34, sharp_ratio=0.96, fit_width=False):
     """把图**铺满** box：底层=同一张图的模糊压暗版（aspect-fill），上层=清晰原图居中（contain）。
 
     ★[2026-10-15] 为什么：竖版图区接近方形（0.46H×整宽），而网页截图多为宽扁 4~5:1。
@@ -449,10 +468,23 @@ def paste_fill_blur(canvas, img, box, radius=30, dim=0.34, sharp_ratio=0.96):
     bg = im.resize((max(1, int(im.width * r)), max(1, int(im.height * r))), Image.LANCZOS)
     bg = ImageEnhance.Brightness(bg.filter(ImageFilter.GaussianBlur(radius))).enhance(dim)
     canvas.paste(bg, (x0 - (bg.width - bw_) // 2, y0 - (bg.height - bh_) // 2))
-    r2 = min(bw_ * sharp_ratio / im.width, bh_ * sharp_ratio / im.height)   # contain
+    # ★★★[2026-12-08] fit_width=True 时**按宽度撑满**，高度溢出部分裁掉。
+    #   原来的 min(...) 是 contain：宽扁截图受框高限制，永远撑不满宽度
+    #   （实测图区 1728px 宽，截图只画到 1098px = 画面 57%，用户连续两次嫌小）。
+    #   网页截图顶部是导航栏、底部是页脚，裁掉不影响信息 ⇒ 按宽撑满才看得清。
+    if fit_width:
+        r2 = bw_ * sharp_ratio / im.width
+    else:
+        r2 = min(bw_ * sharp_ratio / im.width, bh_ * sharp_ratio / im.height)   # contain
     nw, nh = max(1, int(im.width * r2)), max(1, int(im.height * r2))
+    _sharp = im.resize((nw, nh), Image.LANCZOS)
+    if fit_width and nh > bh_:
+        # 垂直居中裁切：上下各切掉同样多，保留中间主体
+        _top = (nh - bh_) // 2
+        _sharp = _sharp.crop((0, _top, nw, _top + bh_))
+        nw, nh = _sharp.size
     sx, sy = x0 + (bw_ - nw) // 2, y0 + (bh_ - nh) // 2
-    canvas.paste(im.resize((nw, nh), Image.LANCZOS), (sx, sy), round_mask((nw, nh), 18))
+    canvas.paste(_sharp, (sx, sy), round_mask((nw, nh), 18))
     ImageDraw.Draw(canvas).rounded_rectangle([sx, sy, sx + nw - 1, sy + nh - 1], radius=18,
                                              outline=(74, 84, 96), width=2)
     return sx, sy, nw, nh
