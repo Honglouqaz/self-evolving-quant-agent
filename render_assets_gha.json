@@ -315,8 +315,8 @@
     "layout": "auto",
     "title": "为什么一百张 H100 也没用",
     "sub": "第 2 步必须等第 1 步验完",
-    "img": "render_assets/c6_serial.png",
-    "src": "render_assets/c6_serial.png",
+    "img": "render_assets/tpu_v5_spec.png",
+    "src": "render_assets/tpu_v5_spec.png",
     "tag": "机制图解"
   },
   "kw:45万行Lean代码": {
@@ -339,16 +339,16 @@
     "layout": "auto",
     "title": "为什么一百张 H100 也没用",
     "sub": "第 2 步必须等第 1 步验完",
-    "img": "render_assets/c6_serial.png",
-    "src": "render_assets/c6_serial.png",
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
     "tag": "机制图解"
   },
   "kw:第二步要等第一步": {
     "layout": "auto",
     "title": "为什么一百张 H100 也没用",
     "sub": "第 2 步必须等第 1 步验完",
-    "img": "render_assets/c6_serial.png",
-    "src": "render_assets/c6_serial.png",
+    "img": "render_assets/tpu_v5_spec.png",
+    "src": "render_assets/tpu_v5_spec.png",
     "tag": "机制图解"
   },
   "kw:十四点六G": {
@@ -491,16 +491,16 @@
     "layout": "auto",
     "title": "最关键的一问：能不能连跑三天",
     "sub": "中途被踢就前功尽弃",
-    "img": "render_assets/c12_canrun3days.png",
-    "src": "render_assets/c12_canrun3days.png",
+    "img": "render_assets/colab_faq.png",
+    "src": "render_assets/colab_faq.png",
     "tag": "决策依据"
   },
   "kw:长时间编译会被中途杀掉": {
     "layout": "auto",
     "title": "最关键的一问：能不能连跑三天",
     "sub": "中途被踢就前功尽弃",
-    "img": "render_assets/c12_canrun3days.png",
-    "src": "render_assets/c12_canrun3days.png",
+    "img": "render_assets/kaggle_doc.png",
+    "src": "render_assets/kaggle_doc.png",
     "tag": "决策依据"
   },
   "kw:悬了整整六十年": {
@@ -539,16 +539,16 @@
     "layout": "auto",
     "title": "瓶颈正在转移",
     "sub": "【示意】想证明 vs 能读完证明",
-    "img": "render_assets/c15_verification.png",
-    "src": "render_assets/c15_verification.png",
+    "img": "render_assets/lean_doc.png",
+    "src": "render_assets/lean_doc.png",
     "tag": "趋势判断"
   },
   "kw:没人读得完证明": {
     "layout": "auto",
     "title": "瓶颈正在转移",
     "sub": "【示意】想证明 vs 能读完证明",
-    "img": "render_assets/c15_verification.png",
-    "src": "render_assets/c15_verification.png",
+    "img": "render_assets/lean_github.png",
+    "src": "render_assets/lean_github.png",
     "tag": "趋势判断"
   },
   "kw:正确的分配是这样": {
@@ -563,32 +563,32 @@
     "layout": "auto",
     "title": "四家免费算力逐项对比",
     "sub": "内存·连跑·计价·排队·现金",
-    "img": "render_assets/c16_four_asks.png",
-    "src": "render_assets/c16_four_asks.png",
+    "img": "render_assets/lean_zulip.png",
+    "src": "render_assets/lean_zulip.png",
     "tag": "横向对比"
   },
   "kw:短任务、要显卡": {
     "layout": "auto",
     "title": "四家免费算力逐项对比",
     "sub": "内存·连跑·计价·排队·现金",
-    "img": "render_assets/c16_four_asks.png",
-    "src": "render_assets/c16_four_asks.png",
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
     "tag": "横向对比"
   },
   "kw:批量跑、能容忍中断": {
     "layout": "auto",
     "title": "四家免费算力逐项对比",
     "sub": "内存·连跑·计价·排队·现金",
-    "img": "render_assets/c16_four_asks.png",
-    "src": "render_assets/c16_four_asks.png",
+    "img": "render_assets/arxiv_abs.png",
+    "src": "render_assets/arxiv_abs.png",
     "tag": "横向对比"
   },
   "kw:临时验证走Colab": {
     "layout": "auto",
     "title": "四家免费算力逐项对比",
     "sub": "内存·连跑·计价·排队·现金",
-    "img": "render_assets/c16_four_asks.png",
-    "src": "render_assets/c16_four_asks.png",
+    "img": "render_assets/mathlib4.png",
+    "src": "render_assets/mathlib4.png",
     "tag": "横向对比"
   },
   "kw:450万是45万的十倍": {
@@ -619,24 +619,24 @@
     "layout": "auto",
     "title": "为什么一百张 H100 也没用",
     "sub": "第 2 步必须等第 1 步验完",
-    "img": "render_assets/c6_serial.png",
-    "src": "render_assets/c6_serial.png",
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
     "tag": "机制图解"
   },
   "kw:它默认代码量就等于显卡负载": {
     "layout": "auto",
     "title": "为什么一百张 H100 也没用",
     "sub": "第 2 步必须等第 1 步验完",
-    "img": "render_assets/c6_serial.png",
-    "src": "render_assets/c6_serial.png",
+    "img": "render_assets/tpu_v5_spec.png",
+    "src": "render_assets/tpu_v5_spec.png",
     "tag": "机制图解"
   },
   "kw:这就有意思了": {
     "layout": "auto",
     "title": "为什么一百张 H100 也没用",
     "sub": "第 2 步必须等第 1 步验完",
-    "img": "render_assets/c6_serial.png",
-    "src": "render_assets/c6_serial.png",
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
     "tag": "机制图解"
   },
   "kw:但这里面有相当一部分": {
@@ -659,8 +659,8 @@
     "layout": "auto",
     "title": "最关键的一问：能不能连跑三天",
     "sub": "中途被踢就前功尽弃",
-    "img": "render_assets/c12_canrun3days.png",
-    "src": "render_assets/c12_canrun3days.png",
+    "img": "render_assets/colab_faq.png",
+    "src": "render_assets/colab_faq.png",
     "tag": "决策依据"
   },
   "kw:回到这件事本身": {
@@ -683,24 +683,24 @@
     "layout": "auto",
     "title": "瓶颈正在转移",
     "sub": "【示意】想证明 vs 能读完证明",
-    "img": "render_assets/c15_verification.png",
-    "src": "render_assets/c15_verification.png",
+    "img": "render_assets/lean_community.png",
+    "src": "render_assets/lean_community.png",
     "tag": "趋势判断"
   },
   "kw:下一期": {
     "layout": "auto",
     "title": "四家免费算力逐项对比",
     "sub": "内存·连跑·计价·排队·现金",
-    "img": "render_assets/c16_four_asks.png",
-    "src": "render_assets/c16_four_asks.png",
+    "img": "render_assets/lean_zulip.png",
+    "src": "render_assets/lean_zulip.png",
     "tag": "横向对比"
   },
   "kw:下期我做": {
     "layout": "auto",
     "title": "四家免费算力逐项对比",
     "sub": "内存·连跑·计价·排队·现金",
-    "img": "render_assets/c16_four_asks.png",
-    "src": "render_assets/c16_four_asks.png",
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
     "tag": "横向对比"
   },
   "kw:接下来一到两周": {
@@ -1019,6 +1019,78 @@
     "img": "render_assets/modal_pricing.png",
     "src": "render_assets/modal_pricing.png",
     "title": "modal_pricing",
+    "sub": "真实站点"
+  },
+  "kw:三天": {
+    "img": "render_assets/kaggle_doc.png",
+    "src": "render_assets/kaggle_doc.png",
+    "title": "kaggle_doc",
+    "sub": "真实站点"
+  },
+  "kw:能跑三天": {
+    "img": "render_assets/kaggle_doc.png",
+    "src": "render_assets/kaggle_doc.png",
+    "title": "kaggle_doc",
+    "sub": "真实站点"
+  },
+  "kw:验证": {
+    "img": "render_assets/lean_community.png",
+    "src": "render_assets/lean_community.png",
+    "title": "lean_community",
+    "sub": "真实站点"
+  },
+  "kw:证明": {
+    "img": "render_assets/lean_zulip.png",
+    "src": "render_assets/lean_zulip.png",
+    "title": "lean_zulip",
+    "sub": "真实站点"
+  },
+  "kw:四个问题": {
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
+    "title": "h100_spec",
+    "sub": "真实站点"
+  },
+  "kw:第一问": {
+    "img": "render_assets/mathlib4.png",
+    "src": "render_assets/mathlib4.png",
+    "title": "mathlib4",
+    "sub": "真实站点"
+  },
+  "kw:显卡": {
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
+    "title": "h100_spec",
+    "sub": "真实站点"
+  },
+  "kw:内存": {
+    "img": "render_assets/nvidia_spec.png",
+    "src": "render_assets/nvidia_spec.png",
+    "title": "nvidia_spec",
+    "sub": "真实站点"
+  },
+  "kw:价格": {
+    "img": "render_assets/runpod_pricing.png",
+    "src": "render_assets/runpod_pricing.png",
+    "title": "runpod_pricing",
+    "sub": "真实站点"
+  },
+  "kw:成本": {
+    "img": "render_assets/modal_pricing.png",
+    "src": "render_assets/modal_pricing.png",
+    "title": "modal_pricing",
+    "sub": "真实站点"
+  },
+  "kw:免费": {
+    "img": "render_assets/colab_faq.png",
+    "src": "render_assets/colab_faq.png",
+    "title": "colab_faq",
+    "sub": "真实站点"
+  },
+  "kw:额度": {
+    "img": "render_assets/kaggle_pricing.png",
+    "src": "render_assets/kaggle_pricing.png",
+    "title": "kaggle_pricing",
     "sub": "真实站点"
   }
 }
