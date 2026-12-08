@@ -2783,6 +2783,34 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
     #   写在循环里取 locals 只会留下最后一条（实测 34 段只打印出 1 条）。
     _motion_log = []
     _hook_consumed = 0     # 钩子卡吃掉的句子数（chunk 一卡一句 ⇒ 后面这些下标要跳过）
+
+    # ★[2026-12-08] 素材兜底轮转：关键词匹配不到时，不要留空白成「纯文字卡」。
+    #   实测 v7：100 帧里 14 帧无图（纯文字卡 11.7%），而同一批 assets 里还有 8 张素材
+    #   从未被用过（其中 7 张是真实截图）。等于「有图不用，却让画面开天窗」。
+    #   兜底策略：按 (真实截图 > 数据图表 > AI概念图, 使用次数少) 排序取一张。
+    #   ★ 只用已有素材，不重做、不新增 —— 增量修复，避免返工。
+    _asset_use = {}          # 素材路径 -> 已使用次数
+    _cat_rank = {"真实截图": 0, "数据图表": 1, "AI概念图": 2}
+    _fallback_pool = []
+    _seen_pool = set()          # ★ 必须按 img 去重：assets 是「关键词→素材」映射，
+    #   同一条素材被多个关键词引用（实测 50 张图对应 121 个关键词条目），
+    #   不去重会让兜底反复取到同一张，复用次数反而更高。
+    for _k, _v in (aspec or {}).items():
+        if not isinstance(_v, dict) or not _v.get("img"):
+            continue
+        _p = str(_v["img"])
+        if _p in _seen_pool or not os.path.exists(_p):
+            continue
+        _seen_pool.add(_p)
+        _src = str(_v.get("src") or _p)
+        _c = ("真实截图" if "shots_" in _src else
+              "数据图表" if "charts_" in _src else
+              "AI概念图" if "aiimg_" in _src else "其他")
+        _fallback_pool.append((_c, _p, _v))
+    _fallback_pool.sort(key=lambda t: (_cat_rank.get(t[0], 9), os.path.basename(t[1])))
+    if os.environ.get("MV3_DEBUG_MATCH"):
+        print(f"  [pool] 兜底素材池 {len(_fallback_pool)} 张"
+              f"（截图 {sum(1 for t in _fallback_pool if t[0]=='真实截图')} 张）", flush=True)
     for i, _sl in enumerate(slides_list):
         label, title, sub, foot, st, en = _sl[:6]
         _raw_line = _sl[6] if len(_sl) > 6 else ""     # 原句，仅供关键词匹配
@@ -2851,11 +2879,23 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                     if _w and _w in _hit and len(_w) > _blen:
                         _best, _blen = _v, len(_w)
             spec = _best
+            if not spec and _fallback_pool:
+                # 按「用得最少的优先」轮转，天然把冷门素材摊开，降低单图复用次数
+                _fallback_pool.sort(key=lambda t: (_asset_use.get(t[1], 0),
+                                                   _cat_rank.get(t[0], 9),
+                                                   os.path.basename(t[1])))
+                _c0, _p0, _v0 = _fallback_pool[0]
+                spec = dict(_v0)
+                if os.environ.get("MV3_DEBUG_MATCH"):
+                    print(f"  [fallback] i={i} 关键词未命中 → 兜底用 {os.path.basename(_p0)}（{_c0}）",
+                          flush=True)
             if os.environ.get("MV3_DEBUG_MATCH"):
                 print(f"  [match] i={i} hit=「{_hit[:46]}」"
                       f" -> {(os.path.basename(str(_best.get('img','-'))) if _best else '无')}"
                       f" 词长={_blen}", flush=True)
         _is_video = False
+        if spec and spec.get("img"):
+            _asset_use[str(spec["img"])] = _asset_use.get(str(spec["img"]), 0) + 1
         if spec:
             import news_slide
             s = dict(spec)
