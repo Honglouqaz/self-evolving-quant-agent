@@ -411,7 +411,191 @@ def layout_split(canvas, W, H, spec, k=1.0):
     #   改用它：框内 100% 有内容，清晰图占 box 98%；
     #   压暗 0.34→0.18（0.34 会让截图里的浅灰小字看不清）。
     paste_fill_blur(canvas, Image.open(spec["img"]), box, dim=0.18, sharp_ratio=0.98)
+    draw_annotations(canvas, W, H, spec, box, k)
     return canvas
+
+
+def _map_anno_xy(rel_x, rel_y, ctx, box):
+    """原图相对坐标 → 画面像素。ctx 为空时退回按图区线性换算。"""
+    if not ctx:
+        x0, y0, x1, y1 = box
+        return x0 + rel_x * (x1 - x0), y0 + rel_y * (y1 - y0)
+    # 原图相对坐标 → 画面像素：
+    #   rel_y * full_h       = 元素在原图（已缩放到撑满宽）里的像素位置
+    #   - crop_top           = 减去被裁掉的顶部
+    #   + y0                 = 落到画面坐标
+    full_h = max(1, ctx["full_h"])
+    px = ctx["x0"] + rel_x * ctx["w"]
+    py = ctx["y0"] + (rel_y * full_h - ctx["crop_top"])
+    return px, py
+
+
+def draw_annotations_banded(canvas, W, H, spec, box, k=1.0, anno_ctx=None):
+    """编号圆点 + 图下沿半透明说明带 —— **不遮挡截图的正文**。
+
+    ★[2026-12-08] 为什么不用气泡画在图上：
+      第一版把气泡直接压在元素旁边，vision 抽帧判定「遮住了仓库标题、About 描述、
+      最新提交行」——网页截图的信息密度本来就高，任何压在图上的文字都在删信息。
+      改成：图上只留 ①②③④ 小圆点（半径 14px，仅覆盖 28px 见方），
+      说明文字集中放在**图区下沿的一条半透明横带**里——网页截图底部通常是页脚，
+      那里本来就没有要读的内容，遮了不损失信息。
+
+    spec 复用同一份 annotations，但只取 callout 的 at 位置画圆点；
+    说明带按顺序编号，一行一条，最多 4 条（再多字号就太小看不清）。
+    """
+    anns = spec.get("annotations") or []
+    if not anns:
+        return
+    d = ImageDraw.Draw(canvas, "RGBA")
+    x0, y0, x1, y1 = box
+    bw, bh = max(1, x1 - x0), max(1, y1 - y0)
+
+    HOT = (255, 176, 32)
+    circled = {"①": "1", "②": "2", "③": "3", "④": "4", "⑤": "5", "⑥": "6"}
+    NUM = list(circled.keys())
+
+    items = [a for a in anns if a.get("text") and a.get("at")]
+    items = items[:6]
+    if not items:
+        return
+
+    # ① 图上标记：**框住元素**（有 rect 用 rect，否则以 at 为中心给个默认框）
+    #   ★[2026-12-08] 原来画固定半径圆点，实测宽条形元素（Star 10.7k 宽 118px）
+    #     圈不住「10.7k」，vision 判定「没框住目标」。改为按元素真实尺寸描边，
+    #     再在左上角贴编号角标——框跟着元素大小走，多宽多窄都包得住。
+    r_dot = max(13, int(15 * k))
+    f_dot = F(int(22 * k))
+    for i, a in enumerate(items):
+        label = NUM[i] if i < len(NUM) else str(i + 1)
+        rect = a.get("rect")
+        if rect:
+            bx0, by0 = _map_anno_xy(float(rect[0]), float(rect[1]), anno_ctx, box)
+            bx1, by1 = _map_anno_xy(float(rect[2]), float(rect[3]), anno_ctx, box)
+        else:
+            px_, py_ = _map_anno_xy(float(a["at"][0]), float(a["at"][1]), anno_ctx, box)
+            bx0, by0, bx1, by1 = px_ - bw * 0.05, py_ - bh * 0.03, px_ + bw * 0.05, py_ + bh * 0.03
+        # 越出图区的框裁掉（原图上下被切时，框可能落到画面外）
+        bx0, bx1 = max(x0, min(bx0, x1)), max(x0, min(bx1, x1))
+        by0, by1 = max(y0, min(by0, y1)), max(y0, min(by1, y1))
+        # 元素框：细描边 + 四角加粗（不用整圈实线，避免视觉太重）
+        d.rectangle([bx0, by0, bx1, by1], outline=HOT + (255,), width=max(2, int(2 * k)))
+        L = max(10, int(12 * k))
+        wdt = max(3, int(4 * k))
+        for cxx, cyy, dxs, dys in ((bx0, by0, 1, 1), (bx1, by0, -1, 1),
+                                   (bx0, by1, 1, -1), (bx1, by1, -1, -1)):
+            d.line([(cxx, cyy), (cxx + dxs * L, cyy)], fill=HOT + (255,), width=wdt)
+            d.line([(cxx, cyy), (cxx, cyy + dys * L)], fill=HOT + (255,), width=wdt)
+        # 编号角标：贴在框左上角外侧
+        cx_lbl = max(x0 + r_dot, bx0 - r_dot - 2)
+        cy_lbl = max(y0 + r_dot, by0 - r_dot - 2)
+        d.ellipse([cx_lbl - r_dot, cy_lbl - r_dot, cx_lbl + r_dot, cy_lbl + r_dot],
+                  fill=HOT + (255,), outline=(20, 20, 20, 255), width=max(2, int(3 * k)))
+        tw = d.textlength(label, font=f_dot)
+        d.text((cx_lbl - tw / 2, cy_lbl - int(13 * k)), label, font=f_dot, fill=(15, 15, 15, 255))
+
+    # ② 图下沿半透明说明带
+    band_h = int((len(items) * 40 + 24) * k)
+    band_top = max(y0, y1 - band_h)
+    d.rectangle([x0, band_top, x1, y1], fill=(8, 10, 14, 205))
+    d.line([(x0, band_top), (x1, band_top)], fill=HOT + (200,), width=max(2, int(3 * k)))
+
+    f_band = F(int(26 * k))
+    ty = band_top + int(12 * k)
+    for i, a in enumerate(items):
+        label = NUM[i] if i < len(NUM) else str(i + 1)
+        d.text((x0 + int(18 * k), ty), label, font=f_band, fill=HOT)
+        d.text((x0 + int(56 * k), ty), ellipsis(str(a["text"]), f_band, int(bw * 0.92)),
+               font=f_band, fill=(238, 242, 248))
+        ty += int(40 * k)
+
+
+def draw_annotations(canvas, W, H, spec, box, k=1.0, anno_ctx=None):
+    """在**图片区域**上叠加中文标注 —— 让截图从「一张图」变成「一条信息」。
+
+    ★[2026-12-08 用户要求] 原话：「图片不应该仅仅是图片，而是配合文字、说明、图标
+      等有效信息的才是好的图片」「英文的页面可以翻译一下」。
+      纯截图的问题是：观众看得到 GitHub/NVIDIA 的英文页面，但不知道**该看哪里**、
+      也读不懂关键数字。标注解决的正是这个。
+
+    spec["annotations"] 结构（坐标全部用 0~1 相对比例，适配任意分辨率）：
+
+        "annotations": [
+          # ① 气泡标注：指向某个位置，旁边一句话
+          {"kind": "callout", "at": [0.72, 0.18], "text": "星标 1.07 万"},
+          # ② 高亮框：圈出关键区域
+          {"kind": "box", "rect": [0.05, 0.42, 0.62, 0.58], "text": "文件列表"},
+          # ③ 箭头 + 说明
+          {"kind": "arrow", "from": [0.30, 0.70], "to": [0.52, 0.48], "text": "关键结论"},
+        ]
+
+    box = 图片在画面里的实际矩形 [x0, y0, x1, y1]，标注坐标**相对该矩形**换算，
+    这样图区一变（86% 宽）标注自动跟着走，不用重算像素。
+    """
+    anns = spec.get("annotations") or []
+    if not anns:
+        return
+    d = ImageDraw.Draw(canvas, "RGBA")
+    x0, y0, x1, y1 = box
+    bw, bh = max(1, x1 - x0), max(1, y1 - y0)
+
+    def px(p):
+        """原图相对比例 → 画面像素（有裁切时按 anno_ctx 换算）"""
+        if anno_ctx:
+            return _map_anno_xy(float(p[0]), float(p[1]), anno_ctx, box)
+        return x0 + float(p[0]) * bw, y0 + float(p[1]) * bh
+
+    HOT = (255, 176, 32)          # 标注色：琥珀，在深色底和白截图上都够醒目
+    fnt = F(int(30 * k))
+    for a in anns:
+        kind = str(a.get("kind") or "callout").lower()
+        txt = str(a.get("text") or "")
+
+        if kind == "box" and a.get("rect"):
+            r_ = a["rect"]
+            p1, p2 = px((r_[0], r_[1])), px((r_[2], r_[3]))
+            d.rectangle([p1, p2], outline=HOT + (255,), width=max(3, int(4 * k)))
+            if txt:
+                tw = d.textlength(txt, font=fnt)
+                lx = min(p1[0], W - tw - int(24 * k))
+                ly = max(0, p1[1] - int(42 * k))
+                d.rectangle([lx - 8, ly - 4, lx + tw + 8, ly + int(38 * k)],
+                            fill=(0, 0, 0, 190))
+                d.text((lx, ly), txt, font=fnt, fill=HOT)
+
+        elif kind == "arrow" and a.get("from") and a.get("to"):
+            p1, p2 = px(a["from"]), px(a["to"])
+            d.line([p1, p2], fill=HOT + (255,), width=max(3, int(5 * k)))
+            # 箭头头部：沿方向画一个小三角
+            import math
+            ang = math.atan2(p2[1] - p1[1], p2[0] - p1[0])
+            L = int(22 * k)
+            for s in (+1, -1):
+                d.line([p2, (p2[0] - L * math.cos(ang - s * 0.5),
+                             p2[1] - L * math.sin(ang - s * 0.5))],
+                       fill=HOT + (255,), width=max(3, int(5 * k)))
+            if txt:
+                tw = d.textlength(txt, font=fnt)
+                lx = max(0, min(p1[0] - tw / 2, W - tw - int(16 * k)))
+                ly = p1[1] + int(10 * k)
+                d.rectangle([lx - 8, ly - 4, lx + tw + 8, ly + int(38 * k)],
+                            fill=(0, 0, 0, 190))
+                d.text((lx, ly), txt, font=fnt, fill=HOT)
+
+        elif a.get("at") and txt:                    # callout
+            p = px(a["at"])
+            tw = d.textlength(txt, font=fnt)
+            bwid, bhei = tw + int(28 * k), int(46 * k)
+            lx = max(int(8 * k), min(p[0] - bwid / 2, W - bwid - int(8 * k)))
+            ly = max(int(8 * k), p[1] - bhei - int(10 * k))
+            d.rounded_rectangle([lx, ly, lx + bwid, ly + bhei],
+                                radius=int(10 * k), fill=(0, 0, 0, 205),
+                                outline=HOT + (255,), width=max(2, int(2 * k)))
+            d.text((lx + int(14 * k), ly + int(8 * k)), txt, font=fnt, fill=HOT)
+            # 小尾巴：气泡指向 at
+            d.line([(p[0], ly + bhei), (p[0], p[1])], fill=HOT + (255,),
+                   width=max(2, int(3 * k)))
+            d.ellipse([p[0] - int(5 * k), p[1] - int(5 * k),
+                       p[0] + int(5 * k), p[1] + int(5 * k)], fill=HOT + (255,))
 
 
 def layout_full(canvas, W, H, spec, k=1.0):
@@ -448,12 +632,36 @@ def layout_full(canvas, W, H, spec, k=1.0):
     box = [m, max(int(H * 0.155), y + int(8 * k)), W - m, H - int(H * 0.115)]
     # ★ 同上：横版 full 布局也从 contain 改铺满，图区上探 0.22H→0.20H、下探 0.155H→0.140H
     #   fit_width=True ⇒ 按宽撑满（1920 下 1728×0.96 = 1659px = 画面 86%），上下居中裁切
-    paste_fill_blur(canvas, Image.open(spec["img"]), box, dim=0.18,
-                    sharp_ratio=0.96, fit_width=True)
+    # ★[2026-12-08] 先算锚点包围盒，告诉裁切「哪段必须留住」
+    _anns = spec.get("annotations") or []
+    _ys = []
+    for _a in _anns:
+        if _a.get("rect"):
+            _ys += [float(_a["rect"][1]), float(_a["rect"][3])]
+        elif _a.get("at"):
+            _ys.append(float(_a["at"][1]))
+    _keep_top = max(0.0, min(_ys) - 0.06) if _ys else None
+    _keep_bottom = min(1.0, max(_ys) + 0.06) if _ys else None
+    _sx, _sy, _nw, _nh, _crop_top, _full_h = paste_fill_blur(
+        canvas, Image.open(spec["img"]), box, dim=0.18,
+        sharp_ratio=0.96, fit_width=True,
+        keep_top=_keep_top, keep_bottom=_keep_bottom)
+    # ★[2026-12-08] 标注叠在图**之上**（必须在 paste 之后画，否则被图盖住）
+    #   默认走 banded（圆点+底部说明带），不压正文；spec 里显式
+    #   "anno_style":"bubble" 才回到老的气泡样式。
+    # ★★★ 坐标系：锚点坐标是相对**原图**的，而画面里只显示裁切后的中间段
+    #   ⇒ 传 crop_top / full_h 让标注层做换算，否则整体上偏。
+    anno_ctx = {"x0": _sx, "y0": _sy, "w": _nw, "h": _nh,
+                "crop_top": _crop_top, "full_h": _full_h}
+    if (spec.get("anno_style") or "banded").lower() == "bubble":
+        draw_annotations(canvas, W, H, spec, box, k, anno_ctx=anno_ctx)
+    else:
+        draw_annotations_banded(canvas, W, H, spec, box, k, anno_ctx=anno_ctx)
     return canvas
 
 
-def paste_fill_blur(canvas, img, box, radius=30, dim=0.34, sharp_ratio=0.96, fit_width=False):
+def paste_fill_blur(canvas, img, box, radius=30, dim=0.34, sharp_ratio=0.96,
+                    fit_width=False, keep_top=None, keep_bottom=None):
     """把图**铺满** box：底层=同一张图的模糊压暗版（aspect-fill），上层=清晰原图居中（contain）。
 
     ★[2026-10-15] 为什么：竖版图区接近方形（0.46H×整宽），而网页截图多为宽扁 4~5:1。
@@ -478,16 +686,38 @@ def paste_fill_blur(canvas, img, box, radius=30, dim=0.34, sharp_ratio=0.96, fit
         r2 = min(bw_ * sharp_ratio / im.width, bh_ * sharp_ratio / im.height)   # contain
     nw, nh = max(1, int(im.width * r2)), max(1, int(im.height * r2))
     _sharp = im.resize((nw, nh), Image.LANCZOS)
+    _crop_top = 0
+    _full_h = nh
     if fit_width and nh > bh_:
-        # 垂直居中裁切：上下各切掉同样多，保留中间主体
-        _top = (nh - bh_) // 2
+        _overflow = nh - bh_
+        # ★★★[2026-12-08 裁切位置修复] 原来是「上下各切一半」，实测把锚点元素切掉了：
+        #   GitHub 的 Issues 1.3k 在原图 12.8% 高处，而裁切正好切掉顶部 12%，
+        #   于是框落在画面外被 clamp 到边界 —— vision 连续判「②没框住 Issues」。
+        #   改为**按需裁切**：keep_top/keep_bottom 给出必须保留的原图相对区间
+        #   （0~1），有内容的边少裁，把溢出全推到没内容的那边。
+        if keep_top is not None or keep_bottom is not None:
+            kt = 0.0 if keep_top is None else max(0.0, min(1.0, float(keep_top)))
+            kb = 1.0 if keep_bottom is None else max(0.0, min(1.0, float(keep_bottom)))
+            need_top = int(kt * _full_h)         # 顶部必须保留到这一行
+            need_bot = int((1.0 - kb) * _full_h)  # 底部必须保留到这一行
+            remain = max(0, _overflow - need_top - need_bot)
+            _top = need_top + remain // 2        # 富余的溢出量两边平分
+        else:
+            _top = _overflow // 2                # 居中裁切
+        _top = max(0, min(_top, _overflow))
+        _crop_top = _top
         _sharp = _sharp.crop((0, _top, nw, _top + bh_))
         nw, nh = _sharp.size
     sx, sy = x0 + (bw_ - nw) // 2, y0 + (bh_ - nh) // 2
     canvas.paste(_sharp, (sx, sy), round_mask((nw, nh), 18))
     ImageDraw.Draw(canvas).rounded_rectangle([sx, sy, sx + nw - 1, sy + nh - 1], radius=18,
                                              outline=(74, 84, 96), width=2)
-    return sx, sy, nw, nh
+    # ★★★[2026-12-08 坐标系修复] 必须把「原图 → 画面」的映射交出去。
+    #   fit_width=True 时按宽撑满、高度超出被裁，于是**画面里显示的只是原图的中间一段**：
+    #     原图 1600×1000 → 撑到 1659×1037 → 图区高 789 → 上下各裁 124px
+    #   ⇒ 锚点里 y=0.19 的元素，在画面上并不在 0.19 处，而是 (0.19*1037-124)/789。
+    #   不传映射 ⇒ 所有标注整体上偏，实测 vision 连续三次判「框没框住 Star/Issues」。
+    return sx, sy, nw, nh, _crop_top, _full_h
 
 
 def layout_vertical(canvas, W, H, spec, k=1.0):
