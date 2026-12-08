@@ -2755,7 +2755,11 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                     head = grp[0][3]
                     title = _clip(head, 26)
                     sub = _clip(grp[1][3], 22) if len(grp) > 1 else ""
-            slides_list.append((sec, title, sub, foot, grp[0][1], grp[-1][2]))
+            # ★[2026-12-08] 第 7 个元素 = 原句文本。关键词配图必须用**原句**去匹配：
+            #   title/sub 是 LLM 改写过的卡片摘要（为了让长句好看），改写后assets 关键词
+            #   大量失配 ⇒ 实测 100 个镜头里 44 个没配上图，纯文字卡占 43.5%。
+            slides_list.append((sec, title, sub, foot, grp[0][1], grp[-1][2],
+                                (grp[0][3] if grp and len(grp[0]) > 3 else "")))
     else:
         n = len(segs)
         # ★[2026-11-12] 卡片文字一次 LLM 批量摘要（18 句一次请求）；
@@ -2775,7 +2779,9 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
     #   写在循环里取 locals 只会留下最后一条（实测 34 段只打印出 1 条）。
     _motion_log = []
     _hook_consumed = 0     # 钩子卡吃掉的句子数（chunk 一卡一句 ⇒ 后面这些下标要跳过）
-    for i, (label, title, sub, foot, st, en) in enumerate(slides_list):
+    for i, _sl in enumerate(slides_list):
+        label, title, sub, foot, st, en = _sl[:6]
+        _raw_line = _sl[6] if len(_sl) > 6 else ""     # 原句，仅供关键词匹配
         png = os.path.join(tmpdir, f"slide{i:03d}.png")
         # ★[2026-12-05] 封面式钩子卡：只切**开场**那几张卡，绝不占用后面的章节卡。
         #   第一版实现踩过的坑：直接 i<N 替换前 N 张，而 chapter 模式下 slides_list 就是
@@ -2829,7 +2835,9 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         # ★关键词配图（chunk 模式）：assets 里以 "kw:" 开头的键，命中当前句子文本就用它。
         #   chunk 模式下 label 形如「开场 5/56」，只按章节名匹配会让每句都落到同一个 spec。
         if not spec and aspec:
-            _hit = str(title or "") + " " + str(sub or "")
+            # ★[2026-12-08] 原句优先：assets 的关键词是从真实资讯文本抽的，
+            #   LLM 改写后的 title（如「450万行 一张卡」）常常不含原始关键词（如「450万行Lean代码」）。
+            _hit = " ".join([str(_raw_line or ""), str(title or ""), str(sub or "")])
             _best, _blen = None, 0
             for _k, _v in aspec.items():
                 if not str(_k).startswith("kw:"):
