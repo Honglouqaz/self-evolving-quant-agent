@@ -2790,6 +2790,8 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
     #   兜底策略：按 (真实截图 > 数据图表 > AI概念图, 使用次数少) 排序取一张。
     #   ★ 只用已有素材，不重做、不新增 —— 增量修复，避免返工。
     _asset_use = {}          # 素材路径 -> 已使用次数
+    _cat_dur = {}            # 类别 -> 已占用时长（兜底按配额补缺口用）
+    _pool_cat = {}           # 素材路径 -> 类别（避免每次都从路径重算）
     _cat_rank = {"真实截图": 0, "数据图表": 1, "AI概念图": 2}
     _fallback_pool = []
     _seen_pool = set()          # ★ 必须按 img 去重：assets 是「关键词→素材」映射，
@@ -2806,6 +2808,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         _c = ("真实截图" if "shots_" in _src else
               "数据图表" if "charts_" in _src else
               "AI概念图" if "aiimg_" in _src else "其他")
+        _pool_cat[_p] = _c
         _fallback_pool.append((_c, _p, _v))
     _fallback_pool.sort(key=lambda t: (_cat_rank.get(t[0], 9), os.path.basename(t[1])))
     if os.environ.get("MV3_DEBUG_MATCH"):
@@ -2880,10 +2883,20 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                         _best, _blen = _v, len(_w)
             spec = _best
             if not spec and _fallback_pool:
-                # 按「用得最少的优先」轮转，天然把冷门素材摊开，降低单图复用次数
-                _fallback_pool.sort(key=lambda t: (_asset_use.get(t[1], 0),
-                                                   _cat_rank.get(t[0], 9),
-                                                   os.path.basename(t[1])))
+                # ★[2026-12-08] 兜底不能只按「用得最少」轮转。实测 v8：纯文字卡确实压到 0%，
+                #   但真实截图只有 19.1%（门槛 45%）—— 因为轮转是均匀的，而三类素材存量
+                #   本来就不均（截图 25 / 图表 16 / AI 18），均匀轮转必然补不齐配额。
+                #   改为「先补缺口最大的类别」：算已用时长占比 vs 目标配额，差的先上。
+                _quota = {"真实截图": 0.45, "数据图表": 0.30, "AI概念图": 0.25}
+                _tot = sum(_cat_dur.values()) or 1.0
+                def _gap(_t):
+                    _c = _t[0]
+                    _want = _quota.get(_c, 0.0)
+                    _have = _cat_dur.get(_c, 0.0) / _tot
+                    # 缺口越大排越前；同类内再按使用次数少、文件名顺
+                    return (-round(_want - _have, 3), _asset_use.get(_t[1], 0),
+                            os.path.basename(_t[1]))
+                _fallback_pool.sort(key=_gap)
                 _c0, _p0, _v0 = _fallback_pool[0]
                 spec = dict(_v0)
                 if os.environ.get("MV3_DEBUG_MATCH"):
@@ -2896,6 +2909,9 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         _is_video = False
         if spec and spec.get("img"):
             _asset_use[str(spec["img"])] = _asset_use.get(str(spec["img"]), 0) + 1
+            _pc = _pool_cat.get(str(spec["img"]), "")
+            if _pc:
+                _cat_dur[_pc] = _cat_dur.get(_pc, 0.0) + max(0.1, (en - st))
         if spec:
             import news_slide
             s = dict(spec)
@@ -3172,6 +3188,29 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         ass = os.path.join(tmpdir, "subs.ass")
         _wmap = load_word_timings()
         print(f"  🎤 逐词时间戳: {len(_wmap)} 句可用")
+        # ★[2026-12-08] 字幕审查放在「ASS 生成之后、烧录之前」——这是唯一零成本的修复窗口：
+        #   字幕被 libass 烧进画面后改不动，成片阶段发现问题只能重渲全部 100 个分片（20 分钟）；
+        #   而 ASS 阶段改文本/时间轴/边距不用重渲任何一帧。
+        #   查：时间轴重叠、空字幕、字数溢出、边距过小、末条越界、字体不可用。
+        #   MV3_AUDIT_SUBS=0 可跳过；MV3_AUDIT_SUBS=strict 时硬问题直接中止。
+        if os.environ.get("MV3_AUDIT_SUBS", "1") != "0":
+            try:
+                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                import audit_subs
+                _argv_bak = sys.argv
+                # 字体目录取实际使用字体的所在目录（FONT 是绝对路径）。
+                # ★ 别硬写 /opt/data/fonts：Windows 兜底机上字体在共享盘，
+                #   写死会让「字体可用」检查误报缺字。
+                _fontdir = os.path.dirname(FONT) if FONT and os.path.exists(FONT) else "/opt/data/fonts"
+                sys.argv = ["audit_subs", ass, "--size", f"{W}x{H}",
+                            "--font-dir", _fontdir]
+                _rc = audit_subs.main()
+                sys.argv = _argv_bak
+                if _rc == 1 and os.environ.get("MV3_AUDIT_SUBS") == "strict":
+                    print("❌ 字幕审查未过（strict）⇒ 中止，避免烧录出废片")
+                    return False
+            except Exception as _se:                            # noqa: BLE001
+                print(f"  ⚠️ 字幕审查异常（不影响出片）：{str(_se)[:120]}")
         # ★[2026-11-12 归一化兜底] 别再猜「分片到底含不含那 0.3s 缓冲」了：
         #   实测两个方向都错过 —— 游标 +0.3 时字幕超视频 5.13s，去掉后又短 4.46s
         #   （段数从 18 变 22，误差随之变号，说明逐个推算本身不可靠）。
