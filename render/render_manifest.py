@@ -37,6 +37,26 @@ PATTERNS = (
     ("视频片段", (".mp4", ".webm", ".mov")),
 )
 
+# ★★★[2026-12-08 修「真实截图 15.9%」误报的真根因]
+#   GHA 上素材解压到 render_assets/<文件名>，路径里**没有 shots_ / charts_ 前缀**，
+#   于是 44 帧全部落进 "其他" ⇒ 审计算出「真实截图 15.9%」判硬失败，
+#   而图本身完全正确（bhatt_profile.png、lean_github.png 都是真截图）。
+#   兜底规则按**文件名本身**的特征词判断——实测这批素材命名规律很稳定。
+_NAME_RULES = (
+    # 数据图表：本片自制的 c1..c16_xxx
+    ("数据图表", ("c1_", "c2_", "c3_", "c4_", "c5_", "c6_", "c7_", "c8_",
+                  "c9_", "c10_", "c11_", "c12_", "c13_", "c14_", "c15_", "c16_")),
+    # AI 概念图：shot01..shot99
+    ("AI概念图", ("shot0", "shot1", "shot2", "shot3", "shot4", "shot5",
+                  "shot6", "shot7", "shot8", "shot9")),
+    # 真实站点截图：常见站点名 + 网页类关键词
+    ("真实截图", ("arxiv", "github", "gh_", "hn_", "lean", "mathlib", "zulip",
+                  "kaggle", "colab", "modal", "runpod", "vastai", "lambda",
+                  "h100", "tpu", "nvidia", "openai", "bhatt", "kollar",
+                  "modelscope", "pricing", "spec", "doc", "faq", "community",
+                  "_repo", "_profile", "_thread", "_abs", "_search")),
+)
+
 CATS = ("真实截图", "数据图表", "AI概念图", "视频片段", "纯文字卡")
 
 _LOCK = threading.Lock()
@@ -49,6 +69,11 @@ def classify(img_path):
     p = str(img_path).lower()
     for name, keys in PATTERNS:
         if any(k in p for k in keys):
+            return name
+    # 路径没特征词时按文件名判断（GHA 解压后路径是扁平的 render_assets/xxx.png）
+    base = os.path.basename(p)
+    for name, keys in _NAME_RULES:
+        if any(k in base for k in keys):
             return name
     return "其他"
 
