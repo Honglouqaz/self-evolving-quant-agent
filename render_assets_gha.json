@@ -220,7 +220,7 @@
     "title": "中途断开的连接",
     "sub": "前功尽弃",
     "img": "render_assets/shot16.png",
-    "src": "",
+    "src": "render_assets/shot16.png",
     "tag": "AI 概念图"
   },
   "kw:中途杀掉": {
@@ -380,7 +380,7 @@
     "title": "四台机器并排",
     "sub": "一台从容三台过载",
     "img": "render_assets/shot07.png",
-    "src": "",
+    "src": "render_assets/shot07.png",
     "tag": "AI 概念图"
   },
   "kw:唯一现实的选择": {
@@ -476,7 +476,7 @@
     "title": "闲置的 GPU 卡",
     "sub": "买了用不上的东西",
     "img": "render_assets/shot14.png",
-    "src": "",
+    "src": "render_assets/shot14.png",
     "tag": "AI 概念图"
   },
   "kw:唯一敢让它跑三天": {
@@ -612,7 +612,7 @@
     "title": "一屋子书 vs 一个读者",
     "sub": "产出与验证的失衡",
     "img": "render_assets/shot08.png",
-    "src": "",
+    "src": "render_assets/shot08.png",
     "tag": "AI 概念图"
   },
   "kw:这个推理错在一个地方": {
@@ -724,7 +724,7 @@
     "title": "给自行车装飞机引擎",
     "sub": "任务类型错配的比喻",
     "img": "render_assets/shot01.png",
-    "src": "",
+    "src": "render_assets/shot01.png",
     "tag": "AI 概念图"
   },
   "kw:这活儿根本不吃显卡": {
@@ -732,7 +732,7 @@
     "title": "给自行车装飞机引擎",
     "sub": "任务类型错配的比喻",
     "img": "render_assets/shot01.png",
-    "src": "",
+    "src": "render_assets/shot01.png",
     "tag": "AI 概念图"
   },
   "kw:450万行代码，全网都在猜": {
@@ -740,7 +740,7 @@
     "title": "450 万行代码堆成的塔",
     "sub": "人类读不完的量",
     "img": "render_assets/shot02.png",
-    "src": "",
+    "src": "render_assets/shot02.png",
     "tag": "AI 概念图"
   },
   "kw:人类读不完的代码量": {
@@ -748,7 +748,7 @@
     "title": "450 万行代码堆成的塔",
     "sub": "人类读不完的量",
     "img": "render_assets/shot02.png",
-    "src": "",
+    "src": "render_assets/shot02.png",
     "tag": "AI 概念图"
   },
   "kw:一名匿名者声称": {
@@ -756,7 +756,7 @@
     "title": "匿名者递出的包裹",
     "sub": "两位教授代发",
     "img": "render_assets/shot03.png",
-    "src": "",
+    "src": "render_assets/shot03.png",
     "tag": "AI 概念图"
   },
   "kw:两个人把8个压缩包": {
@@ -764,7 +764,7 @@
     "title": "匿名者递出的包裹",
     "sub": "两位教授代发",
     "img": "render_assets/shot03.png",
-    "src": "",
+    "src": "render_assets/shot03.png",
     "tag": "AI 概念图"
   },
   "kw:这个方向悬了整整六十年": {
@@ -772,7 +772,7 @@
     "title": "悬了六十年的时钟",
     "sub": "正特征奇点消解",
     "img": "render_assets/shot04.png",
-    "src": "",
+    "src": "render_assets/shot04.png",
     "tag": "AI 概念图"
   },
   "kw:这个过程有个特点：高度串行": {
@@ -780,7 +780,7 @@
     "title": "只有一条线的队列",
     "sub": "并行度上不去",
     "img": "render_assets/shot05.png",
-    "src": "",
+    "src": "render_assets/shot05.png",
     "tag": "AI 概念图"
   },
   "kw:还是那一条线往下走": {
@@ -788,7 +788,7 @@
     "title": "只有一条线的队列",
     "sub": "并行度上不去",
     "img": "render_assets/shot05.png",
-    "src": "",
+    "src": "render_assets/shot05.png",
     "tag": "AI 概念图"
   },
   "kw:这件事的真正答案，不在显卡上": {
@@ -796,7 +796,7 @@
     "title": "漏斗到一根线",
     "sub": "海量输入只过一丝",
     "img": "render_assets/shot06.png",
-    "src": "",
+    "src": "render_assets/shot06.png",
     "tag": "AI 概念图"
   },
   "kw:第一家，Kaggle": {
@@ -804,7 +804,7 @@
     "title": "四台机器并排",
     "sub": "一台从容三台过载",
     "img": "render_assets/shot07.png",
-    "src": "",
+    "src": "render_assets/shot07.png",
     "tag": "AI 概念图"
   },
   "kw:第二家，Modal": {
@@ -812,7 +812,7 @@
     "title": "四台机器并排",
     "sub": "一台从容三台过载",
     "img": "render_assets/shot07.png",
-    "src": "",
+    "src": "render_assets/shot07.png",
     "tag": "AI 概念图"
   },
   "kw:第三家，魔搭": {
@@ -820,7 +820,7 @@
     "title": "四台机器并排",
     "sub": "一台从容三台过载",
     "img": "render_assets/shot07.png",
-    "src": "",
+    "src": "render_assets/shot07.png",
     "tag": "AI 概念图"
   },
   "kw:第一，AI已经能产出": {
@@ -828,7 +828,7 @@
     "title": "一屋子书 vs 一个读者",
     "sub": "产出与验证的失衡",
     "img": "render_assets/shot08.png",
-    "src": "",
+    "src": "render_assets/shot08.png",
     "tag": "AI 概念图"
   },
   "kw:不敢担保那些PDF没写错": {
@@ -836,7 +836,7 @@
     "title": "被放大镜审视的文件",
     "sub": "不敢担保没写错",
     "img": "render_assets/shot09.png",
-    "src": "",
+    "src": "render_assets/shot09.png",
     "tag": "AI 概念图"
   },
   "kw:离真正盖章还远": {
@@ -844,7 +844,7 @@
     "title": "被放大镜审视的文件",
     "sub": "不敢担保没写错",
     "img": "render_assets/shot09.png",
-    "src": "",
+    "src": "render_assets/shot09.png",
     "tag": "AI 概念图"
   },
   "kw:算笔账": {
@@ -852,7 +852,7 @@
     "title": "螺旋上升的账单",
     "sub": "底部是零",
     "img": "render_assets/shot10.png",
-    "src": "",
+    "src": "render_assets/shot10.png",
     "tag": "AI 概念图"
   },
   "kw:合计约三百八十八美元": {
@@ -860,7 +860,7 @@
     "title": "螺旋上升的账单",
     "sub": "底部是零",
     "img": "render_assets/shot10.png",
-    "src": "",
+    "src": "render_assets/shot10.png",
     "tag": "AI 概念图"
   },
   "kw:是让大模型在编译那几天": {
@@ -868,7 +868,7 @@
     "title": "机器把代码翻译成数学",
     "sub": "大模型读代码",
     "img": "render_assets/shot11.png",
-    "src": "",
+    "src": "render_assets/shot11.png",
     "tag": "AI 概念图"
   },
   "kw:讲解PDF都是大模型读代码": {
@@ -876,7 +876,7 @@
     "title": "机器把代码翻译成数学",
     "sub": "大模型读代码",
     "img": "render_assets/shot11.png",
-    "src": "",
+    "src": "render_assets/shot11.png",
     "tag": "AI 概念图"
   },
   "kw:算力不再是门槛，理解才是": {
@@ -884,7 +884,7 @@
     "title": "数学家面对读不完的墙",
     "sub": "理解成了新门槛",
     "img": "render_assets/shot12.png",
-    "src": "",
+    "src": "render_assets/shot12.png",
     "tag": "AI 概念图"
   },
   "kw:两位教授把话说得很清楚": {
@@ -892,7 +892,7 @@
     "title": "数学家面对读不完的墙",
     "sub": "理解成了新门槛",
     "img": "render_assets/shot12.png",
-    "src": "",
+    "src": "render_assets/shot12.png",
     "tag": "AI 概念图"
   },
   "kw:加一个能持续校验的循环": {
@@ -900,7 +900,7 @@
     "title": "自我校验的闭环",
     "sub": "需要能持续校验",
     "img": "render_assets/shot13.png",
-    "src": "",
+    "src": "render_assets/shot13.png",
     "tag": "AI 概念图"
   },
   "kw:需要的不是算力，是时间": {
@@ -908,7 +908,7 @@
     "title": "自我校验的闭环",
     "sub": "需要能持续校验",
     "img": "render_assets/shot13.png",
-    "src": "",
+    "src": "render_assets/shot13.png",
     "tag": "AI 概念图"
   },
   "kw:你给它一百张H100": {
@@ -916,7 +916,7 @@
     "title": "闲置的 GPU 卡",
     "sub": "买了用不上的东西",
     "img": "render_assets/shot14.png",
-    "src": "",
+    "src": "render_assets/shot14.png",
     "tag": "AI 概念图"
   },
   "kw:官方说每周三十小时GPU": {
@@ -924,7 +924,7 @@
     "title": "打开就溢出的礼盒",
     "sub": "免费额度",
     "img": "render_assets/shot15.png",
-    "src": "",
+    "src": "render_assets/shot15.png",
     "tag": "AI 概念图"
   },
   "kw:中途把你杀掉": {
@@ -932,7 +932,7 @@
     "title": "中途断开的连接",
     "sub": "前功尽弃",
     "img": "render_assets/shot16.png",
-    "src": "",
+    "src": "render_assets/shot16.png",
     "tag": "AI 概念图"
   },
   "kw:从里程碑变成警示": {
@@ -940,7 +940,7 @@
     "title": "里程碑翻面成警示",
     "sub": "从里程碑变成警示",
     "img": "render_assets/shot17.png",
-    "src": "",
+    "src": "render_assets/shot17.png",
     "tag": "AI 概念图"
   },
   "kw:会有团队尝试用Lean自己的检查器": {
@@ -948,7 +948,7 @@
     "title": "里程碑翻面成警示",
     "sub": "从里程碑变成警示",
     "img": "render_assets/shot17.png",
-    "src": "",
+    "src": "render_assets/shot17.png",
     "tag": "AI 概念图"
   },
   "kw:你现在就能做的一步": {
@@ -956,7 +956,7 @@
     "title": "深夜开机的桌面",
     "sub": "今晚就能做的一步",
     "img": "render_assets/shot18.png",
-    "src": "",
+    "src": "render_assets/shot18.png",
     "tag": "AI 概念图"
   },
   "kw:注册魔搭": {
@@ -964,7 +964,7 @@
     "title": "深夜开机的桌面",
     "sub": "今晚就能做的一步",
     "img": "render_assets/shot18.png",
-    "src": "",
+    "src": "render_assets/shot18.png",
     "tag": "AI 概念图"
   },
   "kw:RunPod|runpod|按小时租": {
