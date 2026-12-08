@@ -115,16 +115,16 @@
     "layout": "auto",
     "title": "45 万行 vs 450 万行",
     "sub": "十天，十倍",
-    "img": "render_assets/c5_scale.png",
-    "src": "render_assets/c5_scale.png",
+    "img": "render_assets/openai_repo.png",
+    "src": "render_assets/openai_repo.png",
     "tag": "规模对比"
   },
   "kw:45万是45万的十倍": {
     "layout": "auto",
     "title": "45 万行 vs 450 万行",
     "sub": "十天，十倍",
-    "img": "render_assets/c5_scale.png",
-    "src": "render_assets/c5_scale.png",
+    "img": "render_assets/lean_github.png",
+    "src": "render_assets/lean_github.png",
     "tag": "规模对比"
   },
   "kw:每周三十小时GPU": {
@@ -163,16 +163,16 @@
     "layout": "auto",
     "title": "同样一小时，三种卡差多少",
     "sub": "按 Modal 公开价",
-    "img": "render_assets/c10_gpu_price.png",
-    "src": "render_assets/c10_gpu_price.png",
+    "img": "render_assets/runpod_pricing.png",
+    "src": "render_assets/runpod_pricing.png",
     "tag": "成本结构"
   },
   "kw:按GPU计价": {
     "layout": "auto",
     "title": "$30 额度能买多少小时",
     "sub": "T4 50.8h / A100 14.3h / H100 7.6h",
-    "img": "render_assets/c2_modal_hours.png",
-    "src": "render_assets/c2_modal_hours.png",
+    "img": "render_assets/runpod_pricing.png",
+    "src": "render_assets/runpod_pricing.png",
     "tag": "实测②"
   },
   "kw:A100四十G": {
@@ -187,32 +187,32 @@
     "layout": "auto",
     "title": "$30 额度能买多少小时",
     "sub": "T4 50.8h / A100 14.3h / H100 7.6h",
-    "img": "render_assets/c2_modal_hours.png",
-    "src": "render_assets/c2_modal_hours.png",
+    "img": "render_assets/modal_pricing.png",
+    "src": "render_assets/modal_pricing.png",
     "tag": "实测②"
   },
   "kw:只有七点六小时": {
     "layout": "auto",
     "title": "$30 额度能买多少小时",
     "sub": "T4 50.8h / A100 14.3h / H100 7.6h",
-    "img": "render_assets/c2_modal_hours.png",
-    "src": "render_assets/c2_modal_hours.png",
+    "img": "render_assets/modal_pricing.png",
+    "src": "render_assets/modal_pricing.png",
     "tag": "实测②"
   },
   "kw:第四家，Colab": {
     "layout": "auto",
     "title": "四台机器并排",
     "sub": "一台从容三台过载",
-    "img": "render_assets/shot07.png",
-    "src": "",
+    "img": "render_assets/colab_faq.png",
+    "src": "render_assets/colab_faq.png",
     "tag": "AI 概念图"
   },
   "kw:免费档额度官方不承诺": {
     "layout": "auto",
     "title": "打开就溢出的礼盒",
     "sub": "免费额度",
-    "img": "render_assets/shot15.png",
-    "src": "",
+    "img": "render_assets/colab_faq.png",
+    "src": "render_assets/colab_faq.png",
     "tag": "AI 概念图"
   },
   "kw:断连机制": {
@@ -283,16 +283,16 @@
     "layout": "auto",
     "title": "悬了六十年的问题",
     "sub": "正特征奇点消解",
-    "img": "render_assets/c13_sixty_years.png",
-    "src": "render_assets/c13_sixty_years.png",
+    "img": "render_assets/arxiv_abs.png",
+    "src": "render_assets/arxiv_abs.png",
     "tag": "背景"
   },
   "kw:一百张H100": {
     "layout": "auto",
     "title": "为什么一百张 H100 也没用",
     "sub": "第 2 步必须等第 1 步验完",
-    "img": "render_assets/c6_serial.png",
-    "src": "render_assets/c6_serial.png",
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
     "tag": "机制图解"
   },
   "kw:H100": {
@@ -323,16 +323,16 @@
     "layout": "auto",
     "title": "45 万行 vs 450 万行",
     "sub": "十天，十倍",
-    "img": "render_assets/c5_scale.png",
-    "src": "render_assets/c5_scale.png",
+    "img": "render_assets/mathlib4.png",
+    "src": "render_assets/mathlib4.png",
     "tag": "规模对比"
   },
   "kw:算力要十倍": {
     "layout": "auto",
     "title": "45 万行 vs 450 万行",
     "sub": "十天，十倍",
-    "img": "render_assets/c5_scale.png",
-    "src": "render_assets/c5_scale.png",
+    "img": "render_assets/lean_github.png",
+    "src": "render_assets/lean_github.png",
     "tag": "规模对比"
   },
   "kw:高度串行": {
@@ -355,24 +355,24 @@
     "layout": "auto",
     "title": "T4 显存：宣传 vs 实测",
     "sub": "16G 宣传 → 14.6G 可用",
-    "img": "render_assets/c1_t4_vram.png",
-    "src": "render_assets/c1_t4_vram.png",
+    "img": "render_assets/h100_spec.png",
+    "src": "render_assets/h100_spec.png",
     "tag": "实测①"
   },
   "kw:不是宣传的十六G": {
     "layout": "auto",
     "title": "T4 显存：宣传 vs 实测",
     "sub": "16G 宣传 → 14.6G 可用",
-    "img": "render_assets/c1_t4_vram.png",
-    "src": "render_assets/c1_t4_vram.png",
+    "img": "render_assets/kaggle_doc.png",
+    "src": "render_assets/kaggle_doc.png",
     "tag": "实测①"
   },
   "kw:十四点三小时": {
     "layout": "auto",
     "title": "$30 额度能买多少小时",
     "sub": "T4 50.8h / A100 14.3h / H100 7.6h",
-    "img": "render_assets/c2_modal_hours.png",
-    "src": "render_assets/c2_modal_hours.png",
+    "img": "render_assets/vastai_pricing.png",
+    "src": "render_assets/vastai_pricing.png",
     "tag": "实测②"
   },
   "kw:四家免费算力，我全都跑过": {
@@ -395,8 +395,8 @@
     "layout": "auto",
     "title": "三个月的算力账",
     "sub": "市场价 $388 vs 现金 $0",
-    "img": "render_assets/c4_cost.png",
-    "src": "render_assets/c4_cost.png",
+    "img": "render_assets/modal_pricing.png",
+    "src": "render_assets/modal_pricing.png",
     "tag": "算账"
   },
   "kw:现金支出，零": {
@@ -411,32 +411,32 @@
     "layout": "auto",
     "title": "三天之内，两件事",
     "sub": "12月4日 OpenAI → 12月6日匿名者",
-    "img": "render_assets/c7_timeline.png",
-    "src": "render_assets/c7_timeline.png",
+    "img": "render_assets/hn_thread.png",
+    "src": "render_assets/hn_thread.png",
     "tag": "时间线"
   },
   "kw:12月6号": {
     "layout": "auto",
     "title": "三天之内，两件事",
     "sub": "12月4日 OpenAI → 12月6日匿名者",
-    "img": "render_assets/c7_timeline.png",
-    "src": "render_assets/c7_timeline.png",
+    "img": "render_assets/arxiv_abs.png",
+    "src": "render_assets/arxiv_abs.png",
     "tag": "时间线"
   },
   "kw:编译了好几天": {
     "layout": "auto",
     "title": "「编译好几天」是多少小时",
     "sub": "按 24 小时连续编译估算",
-    "img": "render_assets/c8_compile_days.png",
-    "src": "render_assets/c8_compile_days.png",
+    "img": "render_assets/lean_zulip.png",
+    "src": "render_assets/lean_zulip.png",
     "tag": "编译成本"
   },
   "kw:编译几天": {
     "layout": "auto",
     "title": "「编译好几天」是多少小时",
     "sub": "按 24 小时连续编译估算",
-    "img": "render_assets/c8_compile_days.png",
-    "src": "render_assets/c8_compile_days.png",
+    "img": "render_assets/lean_community.png",
+    "src": "render_assets/lean_community.png",
     "tag": "编译成本"
   },
   "kw:而且它吃内存": {
@@ -1008,5 +1008,17 @@
     "src": "render_assets/tpu_v5_spec.png",
     "title": "TPU v5e",
     "sub": "谷歌自研芯片"
+  },
+  "kw:几万行代码": {
+    "img": "render_assets/mathlib4.png",
+    "src": "render_assets/mathlib4.png",
+    "title": "mathlib4",
+    "sub": "真实站点"
+  },
+  "kw:Modal的额度": {
+    "img": "render_assets/modal_pricing.png",
+    "src": "render_assets/modal_pricing.png",
+    "title": "modal_pricing",
+    "sub": "真实站点"
   }
 }
