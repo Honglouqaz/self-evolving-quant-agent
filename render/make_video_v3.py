@@ -2794,6 +2794,32 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             _last = _groups.pop()                 # 末尾太短的一片并进前一片，避免闪一帧
             _groups[-1][1] = _last[1]
             _groups[-1][2].extend(_last[2])
+
+        # ★★★[2026-12-08 用户「有的和文本讲述的话题没有关联」的根因修复]
+        #   「这就有点意思了」「所以问题来了」这类**纯过渡句**本身没有任何主题词，
+        #   关键词匹配必然落空 ⇒ 只能从兜底池随机取一张 ⇒ 观众看到「一句感叹配一张
+        #   无关的图表」。实测 75s 处：字幕「这就有点意思了」配「Lean 类型检查耗时对比」。
+        #   修法：过渡句不单独成帧，强制并进**前一帧**（順着上个话题的图继续说），
+        #   这样既不会出现无关联配图，每帧停留也自然变长。
+        _TRANS = ("这就有点意思", "所以问题来了", "问题就在", "但事情没", "结果呢",
+                  "那么问题", "这就完了", "也就是说", "换句话说", "于是问题",
+                  "好，", "所以呢", "然后呢", "接下来", "说到这儿", "你看")
+        _merged_trans = 0
+        if len(_groups) > 1:
+            _keep = [_groups[0]]
+            for _g in _groups[1:]:
+                _txt = "".join(_g[2])
+                # 判据：句子里含过渡词 **且** 去掉过渡词后几乎没有实义（<=14 字）
+                _is_trans = (len(_txt) <= 20 and any(t in _txt for t in _TRANS))
+                if _is_trans:
+                    _keep[-1][1] = _g[1]              # 时间延到本句结束
+                    _keep[-1][2].extend(_g[2])
+                    _merged_trans += 1
+                else:
+                    _keep.append(_g)
+            _groups = _keep
+        if _merged_trans:
+            print(f"  🔗 过渡句并入前帧：{_merged_trans} 句 ⇒ 变为 {len(_groups)} 帧")
         print(f"  🎞  分镜合并：{len(segs)} 句 → {len(_groups)} 帧"
               f"（每帧≥{_minf}s，平均 {(segs[-1][2]-segs[0][1])/max(1,len(_groups)):.1f}s）")
         segs_for_slides = _groups
