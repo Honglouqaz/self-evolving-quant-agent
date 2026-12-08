@@ -2771,7 +2771,11 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             print(f"  🏷  卡片摘要：LLM 不可用，退回规则提取")
         for i, s in enumerate(segs):
             _key = _llm_cards.get(s[3]) or card_key(s[3]) or f"{s[4]} {i+1}/{n}"
-            slides_list.append((f"{s[4]} {i+1}/{n}", _key, "", "", s[1], s[2]))
+            # ★[2026-12-08] 第 7 个元素 = 原句 s[3]。chunk 模式（实际在用的模式）之前
+            #   只存了 LLM 改写后的 _key，关键词配图拿改写文本去匹配原始关键词 ⇒
+            #   实测 100 个镜头 44 个配不上图、纯文字卡占 43.5%、14 张素材从未被用。
+            #   chapter 分支早先已修，这里才是真正生效的那条路。
+            slides_list.append((f"{s[4]} {i+1}/{n}", _key, "", "", s[1], s[2], s[3]))
     pngs = []
     _vid_used: dict = {}      # ★[2026-12-05] 记录哪些 spec 的动画已经播过（chunk 续段用末帧）
     _twists = 0
@@ -2847,6 +2851,10 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                     if _w and _w in _hit and len(_w) > _blen:
                         _best, _blen = _v, len(_w)
             spec = _best
+            if os.environ.get("MV3_DEBUG_MATCH"):
+                print(f"  [match] i={i} hit=「{_hit[:46]}」"
+                      f" -> {(os.path.basename(str(_best.get('img','-'))) if _best else '无')}"
+                      f" 词长={_blen}", flush=True)
         _is_video = False
         if spec:
             import news_slide
