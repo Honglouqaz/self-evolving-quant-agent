@@ -157,7 +157,37 @@ class Recorder:
     def close(self):
         if self._enabled:
             self._write({"type": "done", "ts": time.time(), "shots": self._n})
+            # ★[2026-12-08] 打一行机器可读汇总到 stdout：云端渲染时 manifest 文件留在容器里
+            #   取不回来，但 stdout 会被本地渲染链日志捕获 ⇒ 素材覆盖率从此"可测"，
+            #   不必再靠本地逐帧日志（那正是旧 asset_gate 恒判 0% 的根源）。
+            try:
+                shots, with_img = self._counts()
+                print("MANIFEST_SUMMARY " + json.dumps(
+                    {"shots": shots, "with_img": with_img,
+                     "pct": round(with_img * 100.0 / shots, 1) if shots else 0.0},
+                    ensure_ascii=False), flush=True)
+            except Exception:                                  # noqa: BLE001
+                pass
             self._enabled = False
+
+    def _counts(self):
+        """从已落盘的 manifest 统计镜头总数 / 真用上素材的镜头数。"""
+        shots = with_img = 0
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                for line in f:
+                    try:
+                        r = json.loads(line)
+                    except Exception:                          # noqa: BLE001
+                        continue
+                    if r.get("type") != "shot":
+                        continue
+                    shots += 1
+                    if r.get("img_ok"):
+                        with_img += 1
+        except Exception:                                      # noqa: BLE001
+            pass
+        return shots, with_img
 
 
 REC = Recorder()
