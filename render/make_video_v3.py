@@ -3502,11 +3502,20 @@ def _nas_render_guard(script_path):
         return
     if os.name == "nt":                                 # Windows 兜底机（家庭/工作电脑）不是 NAS
         return
-    try:
-        with open("/proc/meminfo", encoding="utf-8") as f:
-            mem_gb = int(f.readline().split()[1]) / 1048576.0
-    except Exception:                                   # noqa: BLE001
-        mem_gb = 0.0
+    mem_gb = 0.0
+    if sys.platform == "darwin":                        # ★[2026-12-13] macOS 没有 /proc/meminfo
+        try:
+            import subprocess as _sp
+            mem_gb = int(_sp.run(["/usr/sbin/sysctl", "-n", "hw.memsize"],
+                                 capture_output=True, text=True, timeout=5).stdout.strip()) / 1073741824.0
+        except Exception:                               # noqa: BLE001
+            mem_gb = 0.0
+    else:
+        try:
+            with open("/proc/meminfo", encoding="utf-8") as f:
+                mem_gb = int(f.readline().split()[1]) / 1048576.0
+        except Exception:                               # noqa: BLE001
+            mem_gb = 0.0
     if mem_gb >= 12.0:
         return                                          # 不是 NAS（云容器/工作站）
     cap = int(os.environ.get("LOCAL_SEG_CAP", "40"))
