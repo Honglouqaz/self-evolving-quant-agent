@@ -3006,6 +3006,13 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         if spec:
             import news_slide
             s = dict(spec)
+        else:
+            # ★[2026-12-13 修] 无素材（--assets 未传 / 池为空）时 spec 为假值，
+            #   原代码只在 if 体里绑定 s ⇒ 下一行 s.get("src") 直接
+            #   UnboundLocalError: cannot access local variable 's'
+            #   ⇒ 整条本地渲染在 TTS 成功（16 段/88s）之后崩在画面阶段，白跑一遍配音。
+            #   这里兜底成空 dict：无素材照样能出「背景+文字」帧，不再崩。
+            s = {}
         # ★[2026-12-08] src 是画在画面上的「来源说明」，绝不能是本地文件路径。
         #   数据层已修（assets 的 src 改成 arxiv.org 之类），这里再兜一道：
         #   一旦上游漏修，宁可这一帧不显示来源，也不能让观众看到
@@ -3018,7 +3025,14 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         #   ⇒ src 已改成 arxiv.org 这类标签后条件永远不成立 ⇒ render() 一次都没执行
         #   ⇒ manifest 15 帧全记「纯文字卡」、成片全是背景加文字。
         #   症状极具欺骗性：匹配日志正常、背景张数正常、不报任何错。
-        if True:
+        if spec:
+            # ★[2026-12-13 修] 这里原本写的是 `if True:`（12-08 修缩进时插的硬编码），
+            #   后果有两个，都致命：
+            #     ① 下面 3075 行的 `else:`（纯文字卡分支）永远走不到 ⇒ 无素材必崩；
+            #     ② 无素材时仍进入图文分支调用 news_slide.render，而 news_slide 只在
+            #        `if spec:` 里 import 过 ⇒ UnboundLocalError: news_slide。
+            #   改回 `if spec:` 后：有素材走图文帧、无素材走 render_slide 纯文字卡，
+            #   两条路都通，且 render() 不会因为 src 判断被误缩进而失效。
             # ★2026-11-10：支持视频段（数字滚动动画 / 网页录屏）。
             #   有 video 字段就直接用该视频当背景，不再渲染静态 png。
             _vid = s.get("video")
