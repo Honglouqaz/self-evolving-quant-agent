@@ -2489,7 +2489,9 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{ASS_FONTNAME},{fs},&H00FFFFFF,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,{int(W*0.06)},{int(W*0.06)},{mv},134
+# ★[2026-12-17] 字幕加底色条：BorderStyle 1→3（libass：BT=3 用 OutlineColour 画不透明底框，
+#   Outline 即框的留白），否则字幕直接压在真实网页截图上、白底页面上几乎读不清。Shadow 1→0 免重影。
+Style: Default,{ASS_FONTNAME},{fs},&H00FFFFFF,&H000000FF,&H00101010,&H00101010,-1,0,0,0,100,100,0,0,3,10,0,2,{int(W*0.06)},{int(W*0.06)},{mv},134
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -2742,8 +2744,22 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
     # 2) 分镜 → 幻灯片
     slides_list = []   # (png, start, end, label)
     if slide_mode == "chapter":
-        for sec, _ in sections:
-            grp = [s for s in segs if s[4] == sec]
+        # ★★★[2026-12-18 根因修复] 原写法 `grp = [s for s in segs if s[4] == sec]` 按**章节名**取组成员。
+        #   周评稿里同名章节会重复多次（实测 friday：'主线在价格形态上…' 7 次、'把三层验真…' 7 次、
+        #   '结尾' 3 次）⇒ 每一个同名幻灯片都圈走全部同名段 ⇒ 时间轴按重复次数翻倍：
+        #   TTS 实测 640.9s → 成片 1435s（2.24×），字幕跟着标到 1435s。
+        #   修法：按 seg 的出现顺序把「连续同名的段」切成一个章节组，同名章节各自独立成组。
+        _grp_seq, _cur = [], []
+        for s in segs:
+            if _cur and s[4] != _cur[-1][4]:
+                _grp_seq.append(_cur)
+                _cur = []
+            _cur.append(s)
+        if _cur:
+            _grp_seq.append(_cur)
+        print(f"  🗂 章节分组：{len(_grp_seq)} 组（按段顺序切，不按章节名）")
+        for grp in _grp_seq:
+            sec = grp[0][4]
             if not grp:
                 continue
             title, sub, foot = slides.get(sec, (None, "", ""))
@@ -3457,7 +3473,10 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "script": md, "out": out, "size": f"{W}x{H}", "slide_mode": slide_mode,
             "voice": voice, "rate": rate, "pitch": pitch,
-            "duration_s": round(dur, 2), "n_slides": len(pngs), "n_segments": len(segs),
+            # ★[2026-12-18] dur 是「最后一个章节」的时长（循环变量残留），写成 duration_s 会误导
+            #   （friday 成片 1434s，meta 却写 93.47s，评分卡按 meta 比会得出错误结论）→ 改成实测成片时长
+            "duration_s": round(audio_dur(out) or dur, 2),
+            "n_slides": len(pngs), "n_segments": len(segs),
             "hook": {
                 "kind": hook_kind, "sentence": hook_sentence, "badge": hook_badge,
                 "matched": hook_matched, "forced": hook != "auto",
