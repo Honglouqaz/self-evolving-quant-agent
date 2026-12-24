@@ -580,11 +580,18 @@ def render_hook_card(out_png, W, H, kind, parts, brand="", tag="", idx=0):
 # ---------------------------------------------------------------- 解析
 
 def normalize_section(name):
+    # ★[2026-12-24 修根因] 原来用 `if k in name`（子串匹配）→ 章节标题里出现「第一」
+    #   就会被绑成「第一部分」：实测 2026-12-24 稿【第二部分 · 第一名一年只卖 4800 万】
+    #   被判成「第一部分」，整条内容并进上一条、该章还丢了截图。
+    #   改为「只在开头匹配 + 取最长别名」：既认「第N部分/partN」，也不误伤标题正文。
+    nm = re.sub(r"\\s+", "", name)
+    best = None
     for canon, keys in SECTION_ALIASES:
         for k in keys:
-            if k in name:
-                return canon
-    return None
+            if nm == k or nm.startswith(k):
+                if best is None or len(k) > len(best[0]):
+                    best = (k, canon)
+    return best[1] if best else None
 
 
 def parse_script(md_path):
@@ -2549,11 +2556,24 @@ def append_progress_bar(ass_path, W, H, dur):
                  % (ASS_FONTNAME, max(8, int(H * 0.02))))
         if "[Events]" not in content:
             return
+        # ★[2026-12-24 实测] 末条字幕的换行丢失 ⇒ 「…资源」和 "Dialogue: 5,…Progress" 粘在一行，
+        #   抽帧可见底部字幕条里滚出 ASS 源码（观众看到 Dialogue: 5,0:00:00.00…）。这里归一化后再追加。
+        content = re.sub(r"(?<!\n)(Dialogue: 5,)", r"\n\1", content)
+        if content and not content.endswith("\n"):
+            content += "\n"
         content = content.replace("[Events]", style + "\n[Events]", 1)
         ev = ("Dialogue: 5,0:00:00.00,%s,Progress,,0,0,0,,"
               "{\\an1\\pos(0,%d)\\p1\\fscx1\\t(0,%d,\\fscx100)}"
               "m 0 0 l %d 0 %d %d 0 %d{\\p0}\n"
               % (ts(dur), H, ms, W, W, -bar_h, -bar_h))
+        # ★[2026-12-24] 对标 B 站竞品 BV1DRUQzTEGM（193s / 35 次换屏 / 5.5s 一屏）：
+        #   它右上角常驻「日期 · 截至时间」时间戳（如「2026.12.23 · 截至 22:43」），观众一眼知道信息新鲜度。
+        #   用法：MV3_STAMP="2026-12-24 · 数据截至 22:43"
+        _stamp = (os.environ.get("MV3_STAMP") or "").strip()
+        if _stamp:
+            ev += ("Dialogue: 5,0:00:00.00,%s,Progress,,0,0,0,,"
+                   "{\\an9\\pos(%d,%d)\\fs%d\\c&H00FFFF&\\bord0\\shad0}%s\n"
+                   % (ts(dur), W - 40, int(H * 0.035), max(16, int(H * 0.024)), _stamp))
         with open(ass_path, "w", encoding="utf-8") as f:
             f.write(content + ev)
     except Exception as e:                          # noqa: BLE001
@@ -2904,6 +2924,7 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         #   而日志明明打印了「🖼 N/M 图文帧 <- xxx.png」。日志对、manifest 错，
         #   等于闸门数据全废。显式重置 + 直接传变量，不猜。
         _used_img = None
+        _blen = 0            # ★[2026-12-24] kw 命中词长（给「同类均衡」让路的判据）
         label, title, sub, foot, st, en = _sl[:6]
         _raw_line = _sl[6] if len(_sl) > 6 else ""     # 原句，仅供关键词匹配
         png = os.path.join(tmpdir, f"slide{i:03d}.png")
@@ -2955,10 +2976,12 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         if i < len(sections):
             s_i = sections[i]
             fb = str((s_i[0] if isinstance(s_i, (list, tuple)) else s_i) or "")
-        spec = aspec.get(label) or aspec.get(str(label).split()[0]) or aspec.get(fb)
-        # ★关键词配图（chunk 模式）：assets 里以 "kw:" 开头的键，命中当前句子文本就用它。
-        #   chunk 模式下 label 形如「开场 5/56」，只按章节名匹配会让每句都落到同一个 spec。
-        if not spec and aspec:
+        _spec_sec = aspec.get(label) or aspec.get(str(label).split()[0]) or aspec.get(fb)
+        # ★[2026-12-24 修根因] kw 命中优先于「章节键」：早报素材清单带章节键（第一部分…），
+        #   而下面是 `if not spec` 才查 kw ⇒ kw 永远不生效 ⇒ 一章十几句共用一张图，
+        #   用户实测「介绍的字幕文稿和显示的图像搭配不起来」。改为 kw 先命中、章节键兜底。
+        spec = None
+        if aspec:
             # ★[2026-12-08] 原句优先：assets 的关键词是从真实资讯文本抽的，
             #   LLM 改写后的 title（如「450万行 一张卡」）常常不含原始关键词（如「450万行Lean代码」）。
             _hit = " ".join([str(_raw_line or ""), str(title or ""), str(sub or "")])
@@ -2971,6 +2994,8 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
                     if _w and _w in _hit and len(_w) > _blen:
                         _best, _blen = _v, len(_w)
             spec = _best
+            if spec is None:
+                spec = _spec_sec
             if not spec and _fallback_pool:
                 # ★[2026-12-08] 兜底不能只按「用得最少」轮转。实测 v8：纯文字卡确实压到 0%，
                 #   但真实截图只有 19.1%（门槛 45%）—— 因为轮转是均匀的，而三类素材存量
@@ -3004,7 +3029,11 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             #   或 TPU 规格页都成立。所以：保持类别语义不变，只在同类里选用得最少的那张。
             #   效果：复用次数自然摊到 ≈ 命中帧数 / 该类张数，不用手工调 142 条。
             _cur_cat = _pool_cat.get(str(spec["img"]), "")
-            if _cur_cat and os.environ.get("MV3_BALANCE", "1") != "0":
+            # ★[2026-12-24 修根因] 「同类均衡」会把关键词精确命中的图换成同类里用得最少的那张
+            #   ⇒ 早报实测：字幕「百度文心智能体平台停运」配成量子位「百度百舸具身」、
+            #   「私有云 17.5 亿」配成 IT之家 QClaw。用户反馈「字幕和图像搭配不起来」的根因。
+            #   判据：kw 命中词长 ≥8（=整句/原始标题级命中）时不做均衡，保持精确配图。
+            if _cur_cat and os.environ.get("MV3_BALANCE", "1") != "0" and _blen < 8:
                 _same = [_t for _t in _fallback_pool if _t[0] == _cur_cat]
                 if len(_same) > 1:
                     _best_t = min(_same, key=lambda _t: (_asset_use.get(_t[1], 0),
@@ -3091,7 +3120,19 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
             s.setdefault("title", title)
             s.setdefault("sub", sub)
             _used_img = s.get("img")          # manifest：本帧真实使用的素材
-            news_slide.render(png, W, H, s, brand)
+            # ★[2026-12-24 用户反馈「左侧灰色区域太大」] layout=full ⇒ 满屏信息图卡：
+            #   不再走 news_slide.render（左图右文 + 深色底，会留大片灰底），直接把
+            #   16:9 的卡整幅铺满（卡里自带标题/章节胶囊/来源/页码）。字幕与进度条仍由 ASS 叠。
+            if str(s.get("layout")) == "full" and _used_img and os.path.exists(str(_used_img)):
+                try:
+                    _im = Image.open(str(_used_img)).convert("RGB").resize((W, H), Image.LANCZOS)
+                    _im.save(png)
+                    print(f"  🖼 {i + 1}/{len(slides_list)} 满屏信息图(full) <- {os.path.basename(str(_used_img))}")
+                except Exception as _e:                              # noqa: BLE001
+                    print(f"  ⚠️ full 贴图失败（{type(_e).__name__}），回退 news_slide")
+                    news_slide.render(png, W, H, s, brand)
+            else:
+                news_slide.render(png, W, H, s, brand)
             if i == 0 and hook_badge:          # ★前 3 秒钩子标签（assets 路径）
                 _stamp_hook_badge(png, W, H, hook_badge)
             print(f"  🖼 {i + 1}/{len(slides_list)} 图文帧({s.get('layout') or 'auto'}) <- {os.path.basename(str(s.get('img') or '无图'))}")
@@ -3336,7 +3377,11 @@ def make_video(md, out, W, H, slides_path, slide_mode, max_chars, voice, rate, p
         # ★[2026-12-05 第③条改造] 字幕与卡片大标题一字不差时置空（详见 filter_dup_subs）
         _card_titles = [str(_x[1]) for _x in slides_list if len(_x) > 1 and _x[1]]
         _n_before = sum(1 for _s in segs if str(_s[3]).strip())
-        segs = filter_dup_subs(segs, _card_titles)
+        # ★[2026-12-24] 逐句分帧（MV3_MIN_FRAME_SEC=0.1）时，每帧卡片标题继承自章节素材，
+        #   而「字幕去重」会把与卡片标题相同的句子置空 ⇒ 实测 49 句里 13 帧没有字幕条，
+        #   观众以为「视频没字幕」。给一个开关：MV3_SUB_DEDUP=0 关掉去重（教程/白嫖类必开）。
+        if os.environ.get("MV3_SUB_DEDUP", "1") != "0":
+            segs = filter_dup_subs(segs, _card_titles)
         _n_after = sum(1 for _s in segs if str(_s[3]).strip())
         if _n_before > _n_after:
             print(f"  🔇 字幕去重：{_n_before - _n_after} 句与卡片标题重复，已隐藏")
